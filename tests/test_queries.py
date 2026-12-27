@@ -4,9 +4,13 @@ from database.queries import (
     get_transaction_data,
     get_product_performance,
     get_rfm_data,
-    detect_transaction_anomalies
+    detect_transaction_anomalies,
+    get_filter_options
+
 )
 
+from unittest.mock import patch
+import pandas as pd
 
 def test_overview_metrics():
     metrics = get_overview_metrics()
@@ -92,3 +96,81 @@ def test_anomaly_detection():
             "product_lines"
         ]
     )
+
+
+def test_rfm_data_with_fewer_than_five_customers():
+    sample_data = pd.DataFrame({
+        "customer_id": [101, 102, 103],
+        "last_purchase_date": [
+            "2011-12-01",
+            "2011-12-05",
+            "2011-12-09"
+        ],
+        "frequency": [1, 3, 5],
+        "monetary": [100.0, 300.0, 500.0]
+    })
+
+    with patch(
+        "database.queries.pd.read_sql_query",
+        return_value=sample_data
+    ):
+        result = get_rfm_data()
+
+    assert len(result) == 3
+
+    for column in ["R_score", "F_score", "M_score"]:
+        assert result[column].between(1, 5).all()
+
+    assert result["RFM_score"].notna().all()
+    assert result["segment"].notna().all()
+
+
+def test_get_filter_options_with_empty_database():
+    empty_dates = pd.DataFrame({
+        "min_date": [None],
+        "max_date": [None]
+    })
+
+    empty_countries = pd.DataFrame({
+        "Country": []
+    })
+
+    with patch(
+        "database.queries.pd.read_sql_query",
+        side_effect=[empty_dates, empty_countries]
+    ):
+        options = get_filter_options()
+
+    assert options["min_date"] is None
+    assert options["max_date"] is None
+    assert options["countries"] == []
+
+
+def test_anomaly_detection_with_fewer_than_five_transactions():
+    sample_transactions = pd.DataFrame({
+        "Invoice": ["A001", "A002", "A003"],
+        "invoice_date": ["2011-12-01", "2011-12-02", "2011-12-03"],
+        "Country": ["United Kingdom"] * 3,
+        "customer_id": [101, 102, 103],
+        "total_quantity": [2, 5, 3],
+        "total_revenue": [20.0, 50.0, 30.0],
+        "product_lines": [1, 2, 1]
+    })
+
+    with patch(
+        "database.queries.get_transaction_data",
+        return_value=sample_transactions
+    ):
+        transactions, thresholds = detect_transaction_anomalies()
+
+    assert len(transactions) == 3
+    assert thresholds == {}
+
+    assert not transactions["is_anomaly"].any()
+
+    assert (
+        transactions["anomaly_severity"] == "Insufficient Data"
+    ).all()
+
+    assert (transactions["anomaly_count"] == 0).all()
+    assert transactions["anomaly_reason"].eq("").all()

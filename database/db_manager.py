@@ -1,11 +1,8 @@
 
 from pathlib import Path
-from sqlalchemy import create_engine
+
 import pandas as pd
-
-from sqlalchemy import inspect, text
-
-from sqlalchemy import text
+from sqlalchemy import create_engine, inspect, text
 
 
 # Find the main project folder
@@ -19,91 +16,96 @@ DATABASE_DIR.mkdir(parents=True, exist_ok=True)
 DATABASE_PATH = DATABASE_DIR / "ecommerce.db"
 
 # Create the database connection
-engine = create_engine(
-    f"sqlite:///{DATABASE_PATH}"
-)
+engine = create_engine(f"sqlite:///{DATABASE_PATH}")
+
 
 def save_data_to_database(
     sales_data: pd.DataFrame,
     product_data: pd.DataFrame
 ):
     """
-    Save processed sales and product data
+    Validate and save processed sales and product data
     into separate SQLite tables.
     """
 
-    # Make copies so the original DataFrames remain unchanged
+    # Prevent accidental replacement with empty datasets
+    if sales_data.empty:
+        raise ValueError("Sales data is empty. Database was not updated.")
+
+    if product_data.empty:
+        raise ValueError("Product data is empty. Database was not updated.")
+
+    # Make copies so original DataFrames remain unchanged
     sales_to_save = sales_data.copy()
     products_to_save = product_data.copy()
 
     # Convert nullable Customer ID values into SQL-compatible values
     for df in [sales_to_save, products_to_save]:
+        if "Customer ID" not in df.columns:
+            raise ValueError("Required column 'Customer ID' is missing.")
+
         df["Customer ID"] = (
             df["Customer ID"]
             .astype(object)
             .where(df["Customer ID"].notna(), None)
         )
 
-    # Save sales transactions
-    sales_to_save.to_sql(
-        "sales",
-        con=engine,
-        if_exists="replace",
-        index=False,
-        chunksize=10000
-    )
+    # Save both tables within one transaction
+    with engine.begin() as connection:
+        sales_to_save.to_sql(
+            "sales",
+            con=connection,
+            if_exists="replace",
+            index=False,
+            chunksize=10000
+        )
 
-    # Save product transactions
-    products_to_save.to_sql(
-        "products",
-        con=engine,
-        if_exists="replace",
-        index=False,
-        chunksize=10000
-    )
+        products_to_save.to_sql(
+            "products",
+            con=connection,
+            if_exists="replace",
+            index=False,
+            chunksize=10000
+        )
 
     print("Sales and product data saved successfully!")
 
+
 def verify_database():
     """
-    Check whether both tables exist and
-    report the number of records in each.
+    Verify that both database tables exist
+    and contain records.
     """
 
-    # Get the names of all database tables
+    required_tables = ["sales", "products"]
+
     inspector = inspect(engine)
     tables = inspector.get_table_names()
 
     print("Tables found:", tables)
 
-    # Count records in each table
+    verification_results = {}
+
     with engine.connect() as connection:
-        for table in ["sales", "products"]:
-            if table in tables:
-                result = connection.execute(
-                    text(f"SELECT COUNT(*) FROM {table}")
-                )
-                count = result.scalar_one()
+        for table in required_tables:
 
-                print(f"{table} records: {count}")
-            else:
+            if table not in tables:
+                verification_results[table] = False
                 print(f"{table} table is missing!")
+                continue
 
-def get_overview_metrics():
-    """
-    Retrieve the main business metrics
-    from the sales table.
-    """
+            result = connection.execute(
+                text(f"SELECT COUNT(*) FROM {table}")
+            )
 
-    query = text("""
-        SELECT
-            ROUND(SUM(Revenue), 2) AS total_revenue,
-            COUNT(DISTINCT Invoice) AS total_orders,
-            COUNT(DISTINCT "Customer ID") AS total_customers,
-            SUM(Quantity) AS total_items_sold
-        FROM sales
-    """)
+            count = result.scalar_one()
+            verification_results[table] = count > 0
 
-    result = pd.read_sql_query(query, engine)
+            print(f"{table} records: {count}")
 
-    return result.iloc[0].to_dict()
+    if not all(verification_results.values()):
+        raise RuntimeError("Database verification failed.")
+
+    print("Database verification successful!")
+
+    return verification_results

@@ -72,6 +72,9 @@ def get_top_products_by_revenue(
 ):
     """Retrieve top products using the selected filters."""
 
+    if not isinstance(limit, int) or isinstance(limit, bool) or limit < 1:
+        raise ValueError("limit must be a positive integer.")
+    
     query = text("""
         SELECT
             StockCode,
@@ -210,26 +213,46 @@ def get_rfm_data(start_date=None, end_date=None, country=None):
     rfm_data["frequency"] = rfm_data["frequency"].astype(int)
 
     
-    # Assign RFM scores from 1 to 5
-    # Lower recency is better, so reverse its scoring order.
+    # Assign RFM scores from 1 to 5.
+    # Lower recency is better, so its scoring is reversed.
+
+    number_of_customers = len(rfm_data)
+    number_of_groups = min(number_of_customers, 5)
+
+    score_labels = list(range(1, number_of_groups + 1))
+
     rfm_data["R_score"] = pd.qcut(
         rfm_data["recency"].rank(method="first"),
-        5,
-        labels=[5, 4, 3, 2, 1]
+        q=number_of_groups,
+        labels=score_labels[::-1]
     ).astype(int)
 
     rfm_data["F_score"] = pd.qcut(
         rfm_data["frequency"].rank(method="first"),
-        5,
-        labels=[1, 2, 3, 4, 5]
+        q=number_of_groups,
+        labels=score_labels
     ).astype(int)
 
     rfm_data["M_score"] = pd.qcut(
         rfm_data["monetary"].rank(method="first"),
-        5,
-        labels=[1, 2, 3, 4, 5]
+        q=number_of_groups,
+        labels=score_labels
     ).astype(int)
 
+# Keep the scoring scale consistent from 1 to 5.
+    if number_of_groups < 5:
+        rfm_data["R_score"] = (
+            rfm_data["R_score"] * 5 / number_of_groups
+        ).round().astype(int)
+
+        rfm_data["F_score"] = (
+            rfm_data["F_score"] * 5 / number_of_groups
+        ).round().astype(int)
+
+        rfm_data["M_score"] = (
+            rfm_data["M_score"] * 5 / number_of_groups
+        ).round().astype(int)
+ 
     # Combine individual scores
     rfm_data["RFM_score"] = (
         rfm_data["R_score"].astype(str)
@@ -264,6 +287,7 @@ def get_rfm_data(start_date=None, end_date=None, country=None):
 
     return rfm_data
 
+
 def get_filter_options():
     """Retrieve available countries and transaction dates."""
 
@@ -285,9 +309,18 @@ def get_filter_options():
 
     country_result = pd.read_sql_query(country_query, engine)
 
+    min_date = date_result.loc[0, "min_date"]
+    max_date = date_result.loc[0, "max_date"]
+
     return {
-        "min_date": pd.to_datetime(date_result.loc[0, "min_date"]).date(),
-        "max_date": pd.to_datetime(date_result.loc[0, "max_date"]).date(),
+        "min_date": (
+            pd.to_datetime(min_date).date()
+            if pd.notna(min_date) else None
+        ),
+        "max_date": (
+            pd.to_datetime(max_date).date()
+            if pd.notna(max_date) else None
+        ),
         "countries": country_result["Country"].tolist()
     }
 
@@ -332,6 +365,23 @@ def detect_transaction_anomalies(
         end_date=end_date,
         country=country
     )
+    if transactions.empty:
+        return transactions, {}
+
+# Avoid unreliable IQR analysis on very small datasets
+    if len(transactions) < 5:
+        transactions["anomaly_count"] = 0
+        transactions["is_anomaly"] = False
+        transactions["anomaly_severity"] = "Insufficient Data"
+        transactions["anomaly_reason"] = ""
+
+        for column in [
+            "total_revenue",
+            "total_quantity",
+            "product_lines"
+        ]:
+             transactions[f"{column}_anomaly"] = False
+        return transactions, {}
 
     if transactions.empty:
         return transactions, {}
