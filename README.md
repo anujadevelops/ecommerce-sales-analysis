@@ -1,7 +1,7 @@
 
-# 📊 E-Commerce Sales Intelligence Platform
+# 📊 E-Commerce Sales Analysis
 
-**E-Commerce Sales Intelligence Platform** is an interactive data analytics application designed to transform raw retail transaction data into meaningful business insights. Built using Python, SQL, and Streamlit, the platform processes over one million retail transaction records to analyse sales performance, customer purchasing behaviour, product trends, and unusual transaction patterns.
+**E-Commerce Sales Analysis** is an interactive data analytics application designed to transform raw retail transaction data into meaningful business insights. Built using Python, SQL, and Streamlit, the platform processes over one million retail transaction records to analyse sales performance, customer purchasing behaviour, product trends, and unusual transaction patterns.
 
 The system combines data cleaning, structured database management, SQL-based analytics, and interactive visualisation to help users explore business performance through an intuitive dashboard.
 
