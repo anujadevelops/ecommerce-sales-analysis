@@ -10,6 +10,7 @@ The system combines data cleaning, structured database management, SQL-based ana
 ## ✨ Core Features
 
 ### 1. 📈 Interactive Sales Analytics Dashboard
+
 * **Business Performance Metrics:** Displays key performance indicators, including total revenue, total orders, identified customers, items sold, and average order value.
 * **Revenue Trend Analysis:** Tracks monthly revenue patterns using interactive Plotly visualisations.
 * **Month-over-Month Growth:** Calculates monthly revenue growth to highlight changes in sales performance.
@@ -17,6 +18,7 @@ The system combines data cleaning, structured database management, SQL-based ana
 * **Automated Business Insights:** Highlights the highest-revenue month, average monthly revenue, and strongest monthly growth.
 
 ### 2. 👥 Customer Intelligence & RFM Segmentation
+
 * **RFM Analysis:** Evaluates customer behaviour using Recency, Frequency, and Monetary value.
 * **Customer Segmentation:** Classifies customers into six segments:
   * Champions
@@ -30,6 +32,7 @@ The system combines data cleaning, structured database management, SQL-based ana
 * **Business Recommendations:** Provides suggested actions for improving customer retention and engagement.
 
 ### 3. 🛍️ Product Performance Intelligence
+
 * **Product Revenue Analysis:** Identifies products generating the highest recorded sales revenue.
 * **Quantity-Based Analysis:** Highlights products with the highest sales volume.
 * **Product Performance Comparison:** Compares revenue and quantity sold across products.
@@ -37,6 +40,7 @@ The system combines data cleaning, structured database management, SQL-based ana
 * **Interactive Visualisations:** Uses horizontal bar charts and detailed performance tables.
 
 ### 4. 🚨 Sales Anomaly Detection
+
 * **Transaction-Level Analysis:** Aggregates individual product records into invoice-level transactions.
 * **Statistical Outlier Detection:** Applies the Interquartile Range (IQR) method to identify unusually high transaction values.
 * **Multiple Detection Patterns:** Analyses unusual patterns in:
@@ -97,6 +101,7 @@ ecommerce-sales-analysis/
 │   └── processed/
 │
 ├── database/
+│   ├── bootstrap.py
 │   ├── db_manager.py
 │   ├── queries.py
 │   └── ecommerce.db
@@ -105,7 +110,8 @@ ecommerce-sales-analysis/
 │   └── 01_data_understanding.ipynb
 │
 ├── scripts/
-│   └── build_database.py
+│   ├── build_database.py
+│   └── validate_metrics.py
 │
 ├── src/
 │   └── data_processing.py
@@ -118,6 +124,8 @@ ecommerce-sales-analysis/
 └── README.md
 ```
 
+**Note:** The raw dataset, SQLite database, and database ZIP archive are not committed directly to the Git repository. The prebuilt database is distributed separately through GitHub Releases.
+
 ---
 
 ## 📊 Dataset Information
@@ -128,6 +136,8 @@ ecommerce-sales-analysis/
 
 **Dataset Link:** https://archive.ics.uci.edu/dataset/502/online+retail+ii
 
+**Dataset Creator:** Daqing Chen
+
 The dataset contains historical online retail transactions from a UK-based online retailer.
 
 * **Original Records:** 1,067,371
@@ -137,6 +147,8 @@ The dataset contains historical online retail transactions from a UK-based onlin
 * **Identified Customers:** 5,878
 * **Unique Product Stock Codes:** 4,913
 * **Countries:** 43
+
+*Identified customers refers to customers with available Customer IDs. Transactions with missing Customer IDs are retained in the sales dataset.*
 
 ### Data Processing
 
@@ -151,9 +163,16 @@ The following operations are performed during preprocessing:
 
   `Revenue = Quantity × Price`
 
-* Creates a separate product dataset by excluding selected non-product stock codes.
+* Creates a separate product dataset by excluding selected non-product stock codes (`M`, `m`, `DOT`, `POST`).
 * Converts customer identifiers into nullable integer values.
 * Extracts month information for time-based analysis.
+
+### Database Tables
+
+* **sales:** Contains cleaned positive-sales transaction records, including selected non-product transaction entries.
+* **products:** Contains filtered product transaction records used for product-level analysis.
+
+The two tables have different record counts and revenue totals because the product dataset excludes selected stock codes.
 
 ---
 
@@ -168,16 +187,21 @@ Current test coverage includes:
 * Product performance analysis
 * RFM customer segmentation
 * Transaction anomaly detection
+* RFM analysis with fewer than five customers
+* Filter options with an empty database
+* Anomaly detection with fewer than five transactions
 
 **Latest Test Result:**
 
-`5 passed`
+`8 passed`
 
 Run the test suite using:
 
 ```bash
 python -m pytest tests/ -v
 ```
+
+Additional Python syntax validation was performed on the application and database modules.
 
 ---
 
@@ -186,7 +210,7 @@ python -m pytest tests/ -v
 ### 1. Clone the Repository
 
 ```bash
-git clone <YOUR_GITHUB_REPOSITORY_URL>
+git clone https://github.com/anujadevelops/ecommerce-sales-analysis.git
 cd ecommerce-sales-analysis
 ```
 
@@ -216,7 +240,19 @@ source .venv/bin/activate
 pip install -r requirements.txt
 ```
 
-### 5. Download the Dataset
+### 5. Prepare the SQLite Database
+
+**Option A: Use the prebuilt database (recommended)**
+
+The project includes a database bootstrap mechanism through `database/bootstrap.py`.
+
+When the application starts, the bootstrap module checks whether a valid SQLite database is available. If the database is missing or invalid, it downloads the prebuilt database archive from the project's GitHub Release, validates the archive and database, and installs the database.
+
+Download the database:
+
+https://github.com/anujadevelops/ecommerce-sales-analysis/releases/download/v1.0.0/ecommerce-db.zip
+
+**Option B: Build the database from the original dataset**
 
 Download the Online Retail II dataset from:
 
@@ -228,8 +264,6 @@ Place the downloaded Excel file inside:
 data/raw/online_retail_II.xlsx
 ```
 
-### 6. Build the SQLite Database
-
 Run the database-building script from the project root:
 
 ```bash
@@ -238,7 +272,7 @@ python -m scripts.build_database
 
 This automatically processes the raw dataset, prepares the sales and product datasets, and saves them into the SQLite database.
 
-### 7. Launch the Dashboard
+### 6. Launch the Dashboard
 
 ```bash
 python -m streamlit run app/app.py
@@ -255,8 +289,10 @@ The application will open in your browser at:
 * The dataset contains historical transactions and does not provide real-time retail data.
 * Revenue represents filtered positive-sales transactions, not net revenue or profit.
 * Product cost information is unavailable; therefore, profit margins and profitability are not calculated.
+* Transactions without Customer IDs are retained but excluded from identified-customer analysis.
 * Customer segmentation is based on the project's RFM scoring rules and should not be treated as a universal classification.
 * The anomaly detection module identifies statistical outliers using the IQR method. Flagged transactions require further investigation.
+* Anomaly thresholds are recalculated based on the selected transaction population and may change when dashboard filters are applied.
 * December 2011 contains incomplete monthly data because the dataset ends on December 9, 2011.
 * Product-level analysis excludes selected non-product stock codes; it does not represent a fully verified product catalogue.
 
@@ -268,8 +304,8 @@ The application will open in your browser at:
 * Advanced customer lifetime value analysis.
 * Product recommendation system.
 * Improved anomaly detection using machine learning models.
-* Automated business insight generation.
-* Cloud deployment and online dashboard access.
+* Natural-language querying of business data.
+* Cloud deployment and performance optimisation.
 
 ---
 
@@ -281,6 +317,8 @@ https://doi.org/10.24432/C5CG6D
 
 Dataset licensed under Creative Commons Attribution 4.0 International (CC BY 4.0).
 
+This project uses a processed version of the original dataset and includes independently developed data-processing workflows, analytical logic, and visualisations.
+
 ---
 
 ## 👩‍💻 Author
@@ -289,7 +327,10 @@ Dataset licensed under Creative Commons Attribution 4.0 International (CC BY 4.0
 
 Electronics and Computer Science Engineering Student
 
-Interested in Data Science, Data Analytics, Python, and Business Intelligence.
+Interested in Data Science, Data Analytics, Python, SQL, and Business Intelligence.
+
+* GitHub: https://github.com/anujadevelops
+* Project Repository: https://github.com/anujadevelops/ecommerce-sales-analysis
 
 ---
 

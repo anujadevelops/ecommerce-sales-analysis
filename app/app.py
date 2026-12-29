@@ -14,6 +14,7 @@ from database.queries import (
     detect_transaction_anomalies
 )
 
+from database.bootstrap import ensure_database_available
 
 # ============================================================
 # 1. PAGE CONFIGURATION
@@ -26,53 +27,72 @@ st.set_page_config(
 )
 
 
-# ============================================================
-# 2. CUSTOM DASHBOARD STYLING
-# ============================================================
-
 st.markdown("""
 <style>
 
-/* ---------------- GLOBAL DESIGN SYSTEM ---------------- */
+/* ==========================================
+   1. GLOBAL DESIGN SYSTEM
+========================================== */
 
 :root {
-    --page-bg: #F5F7FB;
+    --page-bg: #F1F4FC;
     --surface: #FFFFFF;
-    --surface-muted: #F8FAFC;
     --navy: #14213D;
-    --navy-soft: #243B64;
-    --blue: #356AE6;
-    --blue-hover: #2455C7;
-    --text-primary: #17243B;
-    --text-secondary: #64748B;
-    --border: #E5EAF2;
-    --shadow: 0 4px 18px rgba(20, 33, 61, 0.045);
-    --radius: 14px;
+    --blue: #4169E1;
+    --violet: #7656D6;
+    --teal: #0D9B83;
+    --orange: #E99A3B;
+    --coral: #E36B78;
+    --text-primary: #192844;
+    --text-secondary: #687790;
+    --border: #E3E9F4;
+    --shadow: 0 6px 22px rgba(29, 48, 85, 0.065);
+    --radius: 16px;
 }
 
 .stApp {
-    background: var(--page-bg);
+    background:
+        radial-gradient(
+            circle at 8% 0%,
+            rgba(65, 105, 225, 0.11),
+            transparent 27%
+        ),
+        radial-gradient(
+            circle at 95% 8%,
+            rgba(118, 86, 214, 0.09),
+            transparent 25%
+        ),
+        var(--page-bg);
     color: var(--text-primary);
     font-family: "Inter", "Segoe UI", sans-serif;
 }
 
-/* ---------------- MAIN CONTENT ---------------- */
-
 .block-container {
-    max-width: 1540px;
+    max-width: 1600px;
     padding: 2rem 2.6rem 3rem 2.6rem;
 }
 
+/* ==========================================
+   2. TYPOGRAPHY
+========================================== */
+
 h1, h2, h3 {
     color: var(--navy) !important;
-    letter-spacing: -0.45px;
+    letter-spacing: -0.55px;
 }
 
 h1 {
+    font-size: 2.25rem !important;
+    font-weight: 800 !important;
+}
+
+h2 {
+    font-size: 1.55rem !important;
     font-weight: 750 !important;
 }
 
-h2, h3 {
+h3 {
+    font-size: 1.18rem !important;
     font-weight: 700 !important;
 }
 
@@ -80,20 +100,23 @@ p, label {
     color: var(--text-secondary);
 }
 
-/* ---------------- SIDEBAR ---------------- */
+
+/* ==========================================
+   3. SIDEBAR
+========================================== */
 
 [data-testid="stSidebar"] {
     background: linear-gradient(
-        180deg,
-        #111D35 0%,
-        #192B4B 100%
-    );
-    border-right: 1px solid #263B5E;
+        165deg,
+        #101B34 0%,
+        #192D53 55%,
+        #293D70 100%
+    ) !important;
+
+    border-right: 1px solid #344970;
 }
 
-[data-testid="stSidebar"] * {
-    color: #E8EEF8;
-}
+/* Sidebar headings and descriptive text */
 
 [data-testid="stSidebar"] h1,
 [data-testid="stSidebar"] h2,
@@ -101,138 +124,290 @@ p, label {
     color: #FFFFFF !important;
 }
 
-[data-testid="stSidebar"] [data-testid="stMarkdownContainer"] p {
-    color: #B8C6DA !important;
+[data-testid="stSidebar"] p,
+[data-testid="stSidebar"] label,
+[data-testid="stSidebar"] [data-testid="stMarkdownContainer"] {
+    color: #B9C7E1 !important;
 }
 
 [data-testid="stSidebar"] hr {
-    border-color: #344966 !important;
+    border-color: #405477 !important;
 }
 
+/* ------------------------------------------
+   DATE RANGE PICKER
+------------------------------------------ */
 
-/* Sidebar date picker */
-[data-testid="stSidebar"] [data-testid="stDateInput"] input,
-[data-testid="stSidebar"] [data-testid="stDateInput"] button,
-[data-testid="stSidebar"] [data-testid="stDateInput"] button * {
+[data-testid="stSidebar"] [data-testid="stDateInput"] div[data-baseweb="input"] {
     background-color: #FFFFFF !important;
-    color: #17243B !important;
-    -webkit-text-fill-color: #17243B !important;
-    opacity: 1 !important;
-}
-
-/* Sidebar country dropdown */
-[data-testid="stSidebar"] [data-baseweb="select"] {
-    background-color: #FFFFFF !important;
+    border: 1px solid #DCE4F2 !important;
     border-radius: 9px !important;
 }
 
-[data-testid="stSidebar"] [data-baseweb="select"] *,
-[data-testid="stSidebar"] [data-baseweb="select"] input {
-    color: #17243B !important;
-    -webkit-text-fill-color: #17243B !important;
+[data-testid="stSidebar"] [data-testid="stDateInput"] input {
+    background-color: transparent !important;
+    color: #192844 !important;
+    -webkit-text-fill-color: #192844 !important;
+    opacity: 1 !important;
+    font-weight: 550 !important;
+    caret-color: #4169E1 !important;
+}
+
+[data-testid="stSidebar"] [data-testid="stDateInput"] input::placeholder {
+    color: #8290A5 !important;
+    -webkit-text-fill-color: #8290A5 !important;
     opacity: 1 !important;
 }
 
-[data-testid="stSidebar"] [data-baseweb="select"] {
-    background: #FFFFFF;
-    border-radius: 9px;
+[data-testid="stSidebar"] [data-testid="stDateInput"] button {
+    background-color: #FFFFFF !important;
+    color: #192844 !important;
+    opacity: 1 !important;
 }
 
-[data-testid="stSidebar"] [data-baseweb="select"] * {
-    color: #17243B !important;
+[data-testid="stSidebar"] [data-testid="stDateInput"] button svg {
+    fill: #192844 !important;
+    color: #192844 !important;
+    stroke: #192844 !important;
 }
 
-/* ---------------- KPI CARDS ---------------- */
+/* ------------------------------------------
+   COUNTRY SELECTBOX
+------------------------------------------ */
+
+[data-testid="stSidebar"] [data-testid="stSelectbox"] [data-baseweb="select"] {
+    background-color: #FFFFFF !important;
+    border-radius: 9px !important;
+    border: 1px solid #DCE4F2 !important;
+}
+
+[data-testid="stSidebar"] [data-testid="stSelectbox"] [data-baseweb="select"] * {
+    color: #192844 !important;
+    -webkit-text-fill-color: #192844 !important;
+    opacity: 1 !important;
+}
+
+[data-testid="stSidebar"] [data-testid="stSelectbox"] input {
+    color: #192844 !important;
+    -webkit-text-fill-color: #192844 !important;
+    background-color: transparent !important;
+    opacity: 1 !important;
+}
+
+[data-testid="stSidebar"] [data-testid="stSelectbox"] svg {
+    fill: #53627B !important;
+    color: #53627B !important;
+}
+
+/* ------------------------------------------
+   DROPDOWN OPTIONS
+------------------------------------------ */
+
+[data-baseweb="popover"] [role="option"] {
+    color: #192844 !important;
+    background-color: #FFFFFF !important;
+}
+
+[data-baseweb="popover"] [role="option"]:hover {
+    background-color: #EFF3FF !important;
+    color: #3158C8 !important;
+}
+
+/* ==========================================
+   4. COLOURFUL KPI CARDS
+========================================== */
 
 [data-testid="stMetric"] {
-    background: var(--surface);
+    position: relative;
+    overflow: hidden;
+    background: #FFFFFF;
     border: 1px solid var(--border);
+    border-top: 4px solid var(--blue);
     border-radius: var(--radius);
-    padding: 20px 20px 18px 20px;
+    padding: 21px 20px;
+    min-height: 112px;
     box-shadow: var(--shadow);
-    transition: border-color 160ms ease, box-shadow 160ms ease,
-                transform 160ms ease;
+    transition: transform 180ms ease, box-shadow 180ms ease,
+                border-color 180ms ease;
 }
 
 [data-testid="stMetric"]:hover {
-    border-color: #B9CCF4;
-    box-shadow: 0 8px 24px rgba(20, 33, 61, 0.075);
-    transform: translateY(-2px);
+    transform: translateY(-4px);
+    box-shadow: 0 12px 28px rgba(29, 48, 85, 0.12);
 }
 
 [data-testid="stMetricLabel"] {
     color: var(--text-secondary) !important;
     font-size: 0.86rem !important;
-    font-weight: 600 !important;
+    font-weight: 650 !important;
 }
 
 [data-testid="stMetricValue"] {
     color: var(--navy) !important;
-    font-size: 1.7rem !important;
-    font-weight: 750 !important;
+    font-size: 1.8rem !important;
+    font-weight: 800 !important;
 }
 
-/* ---------------- CHART SURFACES ---------------- */
+/* Different accents for cards within each row */
+
+[data-testid="stHorizontalBlock"]
+[data-testid="column"]:nth-child(1)
+[data-testid="stMetric"] {
+    border-top-color: var(--blue);
+    background: linear-gradient(145deg, #FFFFFF, #F1F5FF);
+}
+
+[data-testid="stHorizontalBlock"]
+[data-testid="column"]:nth-child(2)
+[data-testid="stMetric"] {
+    border-top-color: var(--violet);
+    background: linear-gradient(145deg, #FFFFFF, #F7F3FF);
+}
+
+[data-testid="stHorizontalBlock"]
+[data-testid="column"]:nth-child(3)
+[data-testid="stMetric"] {
+    border-top-color: var(--teal);
+    background: linear-gradient(145deg, #FFFFFF, #EDFBF7);
+}
+
+[data-testid="stHorizontalBlock"]
+[data-testid="column"]:nth-child(4)
+[data-testid="stMetric"] {
+    border-top-color: var(--orange);
+    background: linear-gradient(145deg, #FFFFFF, #FFF8EF);
+}
+
+/* ==========================================
+   5. CHART CONTAINERS
+========================================== */
 
 [data-testid="stPlotlyChart"] {
-    background: var(--surface);
+    background: #FFFFFF;
     border: 1px solid var(--border);
     border-radius: var(--radius);
-    padding: 10px;
+    padding: 12px;
     box-shadow: var(--shadow);
+    transition: box-shadow 180ms ease,
+                border-color 180ms ease;
 }
 
-/* ---------------- TABLES ---------------- */
+[data-testid="stPlotlyChart"]:hover {
+    border-color: #C7D4F4;
+    box-shadow: 0 9px 25px rgba(29, 48, 85, 0.09);
+}
+
+/* ==========================================
+   6. TABLES
+========================================== */
 
 [data-testid="stDataFrame"] {
-    background: var(--surface);
+    background: #FFFFFF;
     border: 1px solid var(--border);
     border-radius: var(--radius);
     overflow: hidden;
+    box-shadow: var(--shadow);
 }
 
-/* ---------------- INPUTS ---------------- */
+/* ==========================================
+   7. TABS
+========================================== */
+
+.stTabs [data-baseweb="tab-list"] {
+    gap: 9px;
+    border-bottom: 1px solid var(--border);
+}
+
+.stTabs [data-baseweb="tab"] {
+    background: #E9EEFA;
+    border-radius: 9px 9px 0 0;
+    padding: 10px 17px;
+    color: var(--text-secondary);
+    font-weight: 650;
+}
+
+.stTabs [aria-selected="true"] {
+    background: #E4EAFF !important;
+    color: #3158C8 !important;
+    border-bottom: 3px solid var(--blue) !important;
+}
+
+/* ==========================================
+   8. INPUTS AND FILTERS
+========================================== */
 
 [data-testid="stSelectbox"] [data-baseweb="select"],
 [data-testid="stMultiSelect"] [data-baseweb="select"] {
     border-radius: 9px;
 }
 
-/* ---------------- BUTTONS ---------------- */
+[data-testid="stSelectbox"] [data-baseweb="select"]:focus-within {
+    border-color: var(--blue);
+    box-shadow: 0 0 0 2px rgba(65, 105, 225, 0.13);
+}
+
+/* ==========================================
+   9. BUTTONS
+========================================== */
 
 .stButton > button {
-    background: var(--blue);
+    background: linear-gradient(
+        110deg,
+        var(--blue),
+        var(--violet)
+    );
     color: #FFFFFF;
-    border: 1px solid var(--blue);
-    border-radius: 9px;
-    font-weight: 600;
-    transition: background 150ms ease, transform 150ms ease;
+    border: none;
+    border-radius: 10px;
+    padding: 0.55rem 1.1rem;
+    font-weight: 650;
+    transition: transform 160ms ease, box-shadow 160ms ease;
 }
 
 .stButton > button:hover {
-    background: var(--blue-hover);
-    border-color: var(--blue-hover);
     color: #FFFFFF;
-    transform: translateY(-1px);
+    border: none;
+    transform: translateY(-2px);
+    box-shadow: 0 6px 16px rgba(65, 105, 225, 0.25);
 }
 
-/* ---------------- DIVIDERS ---------------- */
+/* ==========================================
+   10. EXPANDERS AND STATUS MESSAGES
+========================================== */
+
+[data-testid="stExpander"] {
+    background: #FFFFFF;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+}
+
+[data-testid="stAlert"] {
+    border-radius: 12px;
+}
+
+/* ==========================================
+   11. DIVIDERS
+========================================== */
 
 hr {
     border-color: var(--border) !important;
+    margin-top: 1.5rem;
+    margin-bottom: 1.5rem;
 }
 
-/* ---------------- RESPONSIVE LAYOUT ---------------- */
+/* ==========================================
+   12. RESPONSIVE LAYOUT
+========================================== */
 
 @media (max-width: 900px) {
     .block-container {
-        padding: 1.4rem 1.2rem 2rem 1.2rem;
+        padding: 1.4rem 1.2rem 2rem;
     }
 }
 
 @media (max-width: 600px) {
     .block-container {
-        padding: 1rem 0.8rem 1.5rem 0.8rem;
+        padding: 1rem 0.8rem 1.5rem;
     }
 
     [data-testid="stMetric"] {
@@ -285,6 +460,8 @@ st.sidebar.divider()
 # ============================================================
 # 4. RETRIEVE FILTER OPTIONS FROM DATABASE
 # ============================================================
+
+ensure_database_available()
 
 filter_options = get_filter_options()
 
@@ -488,52 +665,154 @@ rfm_data = get_rfm_data(
 )
 
 
+
 # ============================================================
 # 9. DASHBOARD HEADER
 # ============================================================
 
-st.markdown("""
-<div style="
-    background: linear-gradient(120deg, #14213D 0%, #243B64 100%);
-    padding: 28px 32px;
-    border-radius: 16px;
+st.markdown(
+    f"""<style>
+.dashboard-hero {{
+    position: relative;
+    overflow: hidden;
+    background:
+        radial-gradient(
+            circle at 88% 15%,
+            rgba(153, 129, 255, 0.35),
+            transparent 28%
+        ),
+        linear-gradient(
+            115deg,
+            #111D38 0%,
+            #233D73 58%,
+            #51458E 100%
+        );
+    border: 1px solid rgba(255, 255, 255, 0.13);
+    border-radius: 22px;
+    padding: 36px 40px;
     margin-bottom: 22px;
-">
-    <div style="
-        color: #93C5FD;
-        font-size: 12px;
-        font-weight: 700;
-        letter-spacing: 2px;
-        text-transform: uppercase;
-        margin-bottom: 8px;
-    ">
-        BUSINESS INTELLIGENCE
-    </div>
-    <div style="
-        color: #FFFFFF;
-        font-size: 30px;
-        font-weight: 750;
-        letter-spacing: -0.7px;
-        line-height: 1.3;
-    ">
-        E-Commerce Sales Intelligence
-    </div>
-    <div style="
-        color: #D8E2F1;
-        font-size: 14px;
-        margin-top: 8px;
-    ">
-        Monitor revenue, understand customer behaviour and explore product performance.
-    </div>
+    box-shadow: 0 14px 35px rgba(24, 39, 79, 0.19);
+}}
+
+.hero-eyebrow {{
+    display: inline-block;
+    color: #BFD0FF;
+    background: rgba(255, 255, 255, 0.10);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    border-radius: 30px;
+    padding: 7px 13px;
+    font-size: 10px;
+    font-weight: 750;
+    letter-spacing: 1.8px;
+    margin-bottom: 20px;
+}}
+
+.hero-title {{
+    color: #FFFFFF;
+    font-size: clamp(27px, 3vw, 39px);
+    font-weight: 800;
+    letter-spacing: -1.1px;
+    line-height: 1.25;
+    margin-bottom: 12px;
+}}
+
+.hero-title span {{
+    color: #AFC3FF;
+}}
+
+.hero-description {{
+    color: #D4DEF3;
+    font-size: 14px;
+    line-height: 1.75;
+    max-width: 650px;
+    margin-bottom: 25px;
+}}
+
+.hero-filters {{
+    display: flex;
+    flex-wrap: wrap;
+    gap: 11px;
+}}
+
+.hero-filter-chip {{
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    background: rgba(255, 255, 255, 0.10);
+    border: 1px solid rgba(255, 255, 255, 0.17);
+    border-radius: 9px;
+    color: #F3F6FF;
+    padding: 10px 14px;
+    font-size: 11px;
+    font-weight: 600;
+}}
+
+.hero-filter-label {{
+    color: #AFC3FF;
+    font-weight: 750;
+    letter-spacing: 0.7px;
+}}
+
+.hero-decoration {{
+    position: absolute;
+    right: 9%;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 155px;
+    height: 155px;
+    border-radius: 50%;
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    box-shadow:
+        0 0 0 18px rgba(255, 255, 255, 0.035),
+        0 0 0 37px rgba(255, 255, 255, 0.025);
+    pointer-events: none;
+}}
+
+.hero-decoration::before {{
+    content: "";
+    position: absolute;
+    width: 72px;
+    height: 72px;
+    top: 41px;
+    left: 41px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #79A4FF, #9677E8);
+    box-shadow: 0 0 35px rgba(121, 164, 255, 0.45);
+}}
+
+@media (max-width: 850px) {{
+    .hero-decoration {{
+        display: none;
+    }}
+
+    .dashboard-hero {{
+        padding: 27px 23px;
+    }}
+}}
+</style>
+<div class="dashboard-hero">
+<div class="hero-eyebrow">BUSINESS INTELLIGENCE &nbsp; / &nbsp; SALES ANALYTICS</div>
+<div class="hero-title">E-Commerce <span>Sales Intelligence</span></div>
+<div class="hero-description">
+Explore revenue trends, discover high-performing products,
+understand customer behaviour and investigate unusual
+transaction patterns.
 </div>
-""", unsafe_allow_html=True)
-
-# Display currently selected filters
-st.caption(
-    f"Showing data from {start_date} to {end_date} | "
-    f"Country: {selected_country}"
+<div class="hero-filters">
+<div class="hero-filter-chip">
+<span class="hero-filter-label">PERIOD</span>
+{start_date} — {end_date}
+</div>
+<div class="hero-filter-chip">
+<span class="hero-filter-label">COUNTRY</span>
+{selected_country}
+</div>
+</div>
+<div class="hero-decoration"></div>
+</div>
+""",
+    unsafe_allow_html=True
 )
-
 
 # ============================================================
 # 10. BUSINESS OVERVIEW / KPI METRICS
@@ -564,6 +843,117 @@ average_order_value = safe_number(metrics["average_order_value"])
 # DISPLAY KPI CARDS
 # ============================================================
 
+# Design-only styling for the five KPI cards
+st.markdown("""
+<style>
+/* Shared KPI card appearance */
+.st-key-kpi-primary-0 [data-testid="stMetric"],
+.st-key-kpi-primary-1 [data-testid="stMetric"],
+.st-key-kpi-primary-2 [data-testid="stMetric"],
+.st-key-kpi-secondary-0 [data-testid="stMetric"],
+.st-key-kpi-secondary-1 [data-testid="stMetric"] {
+    min-height: 132px;
+    padding: 22px 21px !important;
+    border: 1px solid var(--kpi-border) !important;
+    border-top: 5px solid var(--kpi-accent) !important;
+    border-radius: 17px !important;
+    background: linear-gradient(
+        140deg,
+        #FFFFFF 38%,
+        var(--kpi-tint) 100%
+    ) !important;
+    box-shadow: 0 5px 18px rgba(29, 48, 85, 0.07);
+    transition: transform 180ms ease, box-shadow 180ms ease;
+}
+
+/* Card hover */
+.st-key-kpi-primary-0 [data-testid="stMetric"]:hover,
+.st-key-kpi-primary-1 [data-testid="stMetric"]:hover,
+.st-key-kpi-primary-2 [data-testid="stMetric"]:hover,
+.st-key-kpi-secondary-0 [data-testid="stMetric"]:hover,
+.st-key-kpi-secondary-1 [data-testid="stMetric"]:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 12px 27px rgba(29, 48, 85, 0.12);
+}
+
+/* KPI labels */
+.st-key-kpi-primary-0 [data-testid="stMetricLabel"],
+.st-key-kpi-primary-1 [data-testid="stMetricLabel"],
+.st-key-kpi-primary-2 [data-testid="stMetricLabel"],
+.st-key-kpi-secondary-0 [data-testid="stMetricLabel"],
+.st-key-kpi-secondary-1 [data-testid="stMetricLabel"] {
+    color: #65738A !important;
+    font-size: 0.88rem !important;
+    font-weight: 650 !important;
+}
+
+/* KPI values */
+.st-key-kpi-primary-0 [data-testid="stMetricValue"],
+.st-key-kpi-primary-1 [data-testid="stMetricValue"],
+.st-key-kpi-primary-2 [data-testid="stMetricValue"],
+.st-key-kpi-secondary-0 [data-testid="stMetricValue"],
+.st-key-kpi-secondary-1 [data-testid="stMetricValue"] {
+    color: #192844 !important;
+    font-size: 1.85rem !important;
+    font-weight: 800 !important;
+    letter-spacing: -0.7px;
+}
+
+/* Individual card colours */
+.st-key-kpi-primary-0 {
+    --kpi-accent: #4169E1;
+    --kpi-tint: #EFF3FF;
+    --kpi-border: #DCE5FF;
+}
+
+.st-key-kpi-primary-1 {
+    --kpi-accent: #8056D8;
+    --kpi-tint: #F4EFFF;
+    --kpi-border: #E8DEFF;
+}
+
+.st-key-kpi-primary-2 {
+    --kpi-accent: #0D9B83;
+    --kpi-tint: #EAF9F5;
+    --kpi-border: #D3F0E8;
+}
+
+.st-key-kpi-secondary-0 {
+    --kpi-accent: #E99A3B;
+    --kpi-tint: #FFF5E9;
+    --kpi-border: #F8E5CD;
+}
+
+.st-key-kpi-secondary-1 {
+    --kpi-accent: #E36B78;
+    --kpi-tint: #FFF0F2;
+    --kpi-border: #F8DDE1;
+}
+
+/* Smaller screens */
+@media (max-width: 600px) {
+    .st-key-kpi-primary-0 [data-testid="stMetric"],
+    .st-key-kpi-primary-1 [data-testid="stMetric"],
+    .st-key-kpi-primary-2 [data-testid="stMetric"],
+    .st-key-kpi-secondary-0 [data-testid="stMetric"],
+    .st-key-kpi-secondary-1 [data-testid="stMetric"] {
+        min-height: 110px;
+        padding: 15px !important;
+    }
+
+    .st-key-kpi-primary-0 [data-testid="stMetricValue"],
+    .st-key-kpi-primary-1 [data-testid="stMetricValue"],
+    .st-key-kpi-primary-2 [data-testid="stMetricValue"],
+    .st-key-kpi-secondary-0 [data-testid="stMetricValue"],
+    .st-key-kpi-secondary-1 [data-testid="stMetricValue"] {
+        font-size: 1.4rem !important;
+    }
+}
+</style>
+""", unsafe_allow_html=True)
+
+
+# Original KPI data — unchanged
 kpi_data = [
     (
         "Total Sales Revenue",
@@ -592,32 +982,40 @@ kpi_data = [
     )
 ]
 
+
 # First row: three KPI cards
 first_row = st.columns(3, gap="medium")
 
-for column, item in zip(first_row, kpi_data[:3]):
-    with column:
-        st.metric(
-            label=item[0],
-            value=item[1],
-            help=item[2],
-            border=True
-        )
-
-# Second row: two KPI cards
-second_row = st.columns([0.5, 1, 1, 0.5], gap="medium")
-for column, item in zip(
-    [second_row[1], second_row[2]],
-    kpi_data[3:]
+for index, (column, item) in enumerate(
+    zip(first_row, kpi_data[:3])
 ):
     with column:
-        st.metric(
-            label=item[0],
-            value=item[1],
-            help=item[2],
-            border=True
-        )
+        with st.container(key=f"kpi-primary-{index}"):
+            st.metric(
+                label=item[0],
+                value=item[1],
+                help=item[2],
+                border=True
+            )
 
+
+# Second row: two centred KPI cards
+second_row = st.columns([0.5, 1, 1, 0.5], gap="medium")
+
+for index, (column, item) in enumerate(
+    zip(
+        [second_row[1], second_row[2]],
+        kpi_data[3:]
+    )
+):
+    with column:
+        with st.container(key=f"kpi-secondary-{index}"):
+            st.metric(
+                label=item[0],
+                value=item[1],
+                help=item[2],
+                border=True
+            )
 
 # ============================================================
 # MONTHLY REVENUE TREND
@@ -649,19 +1047,23 @@ if not monthly_data.empty:
         }
     )
 
+    # Visual styling only
     monthly_chart.update_traces(
         line=dict(
-            color="#315FA8",
-            width=3
+            color="#4169E1",
+            width=3.5
         ),
         marker=dict(
-            size=7,
-            color="#315FA8",
+            size=9,
+            color="#4169E1",
             line=dict(
                 color="#FFFFFF",
-                width=1.5
-            )
+                width=2.5
+            ),
+            symbol="circle"
         ),
+        fill="tozeroy",
+        fillcolor="rgba(65, 105, 225, 0.10)",
         hovertemplate=(
             "<b>%{x}</b><br>"
             "Revenue: £%{y:,.2f}<br>"
@@ -672,32 +1074,60 @@ if not monthly_data.empty:
 
     monthly_chart.update_layout(
         template="plotly_white",
-        height=420,
+        height=440,
         hovermode="x unified",
         showlegend=False,
+        paper_bgcolor="#FFFFFF",
+        plot_bgcolor="#FFFFFF",
         margin=dict(
-            l=20,
-            r=20,
-            t=30,
-            b=40
+            l=25,
+            r=25,
+            t=35,
+            b=50
         ),
         font=dict(
-            family="Arial",
+            family="Inter, Segoe UI, sans-serif",
             size=12,
-            color="#263449"
+            color="#53627B"
+        ),
+        hoverlabel=dict(
+            bgcolor="#14213D",
+            bordercolor="#4169E1",
+            font=dict(
+                family="Inter, Segoe UI, sans-serif",
+                size=12,
+                color="#FFFFFF"
+            )
         ),
         xaxis=dict(
             title="",
             showgrid=False,
-            tickangle=-30
+            tickangle=-30,
+            tickfont=dict(
+                size=11,
+                color="#687790"
+            ),
+            linecolor="#E5EAF2",
+            linewidth=1,
+            ticks="outside",
+            tickcolor="#CBD5E1"
         ),
         yaxis=dict(
             title="Revenue (£)",
+            title_font=dict(
+                size=12,
+                color="#53627B"
+            ),
             tickprefix="£",
             tickformat=",.0f",
             showgrid=True,
-            gridcolor="#E9EDF3",
-            zeroline=False
+            gridcolor="#EDF1F7",
+            gridwidth=1,
+            zeroline=False,
+            tickfont=dict(
+                size=11,
+                color="#687790"
+            )
         )
     )
 
@@ -731,8 +1161,8 @@ if not monthly_data.empty:
             y="revenue_change_pct",
             color="growth_direction",
             color_discrete_map={
-                "Increase": "#269B79",
-                "Decrease": "#D65B65"
+                "Increase": "#0DAB87",
+                "Decrease": "#E56B79"
             },
             labels={
                 "Month": "Month",
@@ -741,7 +1171,11 @@ if not monthly_data.empty:
             }
         )
 
+        # Visual styling only
         growth_chart.update_traces(
+            marker_line_color="#FFFFFF",
+            marker_line_width=1.3,
+            opacity=0.94,
             hovertemplate=(
                 "<b>%{x}</b><br>"
                 "Revenue Growth: %{y:.2f}%"
@@ -752,36 +1186,64 @@ if not monthly_data.empty:
         growth_chart.add_hline(
             y=0,
             line_dash="dash",
-            line_color="#8792A2",
-            line_width=1
+            line_color="#8492A8",
+            line_width=1.5
         )
 
         growth_chart.update_layout(
             template="plotly_white",
-            height=380,
+            height=400,
             showlegend=False,
+            paper_bgcolor="#FFFFFF",
+            plot_bgcolor="#FFFFFF",
             margin=dict(
-                l=20,
-                r=20,
-                t=30,
-                b=40
+                l=25,
+                r=25,
+                t=35,
+                b=50
             ),
             font=dict(
-                family="Arial",
+                family="Inter, Segoe UI, sans-serif",
                 size=12,
-                color="#263449"
+                color="#53627B"
+            ),
+            hoverlabel=dict(
+                bgcolor="#14213D",
+                bordercolor="#7656D6",
+                font=dict(
+                    family="Inter, Segoe UI, sans-serif",
+                    size=12,
+                    color="#FFFFFF"
+                )
             ),
             xaxis=dict(
                 title="",
                 showgrid=False,
-                tickangle=-30
+                tickangle=-30,
+                tickfont=dict(
+                    size=11,
+                    color="#687790"
+                ),
+                linecolor="#E5EAF2",
+                linewidth=1,
+                ticks="outside",
+                tickcolor="#CBD5E1"
             ),
             yaxis=dict(
                 title="Revenue Growth (%)",
+                title_font=dict(
+                    size=12,
+                    color="#53627B"
+                ),
                 ticksuffix="%",
                 showgrid=True,
-                gridcolor="#E9EDF3",
-                zeroline=False
+                gridcolor="#EDF1F7",
+                gridwidth=1,
+                zeroline=False,
+                tickfont=dict(
+                    size=11,
+                    color="#687790"
+                )
             )
         )
 
@@ -804,12 +1266,12 @@ else:
     )
 
 
-
 # ============================================================
 # 12. PRODUCT AND COUNTRY ANALYSIS
 # ============================================================
 
 product_col, country_col = st.columns(2, gap="large")
+
 
 # ------------------------------------------------------------
 # TOP PRODUCTS BY REVENUE
@@ -833,44 +1295,86 @@ with product_col:
             x="total_revenue",
             y="Description",
             orientation="h",
+            color="total_revenue",
+            color_continuous_scale=[
+                "#DCE6FF",
+                "#6389ED",
+                "#4169E1",
+                "#7656D6"
+            ],
             labels={
                 "total_revenue": "Revenue (£)",
                 "Description": "Product"
             }
         )
 
+        # Product bar appearance
         product_chart.update_traces(
-            marker_color="#315FA8",
-            marker_line_width=0,
+            marker_line_color="#FFFFFF",
+            marker_line_width=1.5,
+            opacity=0.96,
             hovertemplate=(
                 "<b>%{y}</b><br>"
-                "Revenue: £%{x:,.2f}"
+                "<span style='color:#AFC3FF'>Revenue</span><br>"
+                "£%{x:,.2f}"
                 "<extra></extra>"
             )
         )
 
         product_chart.update_layout(
             template="plotly_white",
-            height=430,
+            height=455,
             showlegend=False,
-            margin=dict(l=10, r=20, t=25, b=40),
+            coloraxis_showscale=False,
+            paper_bgcolor="#FFFFFF",
+            plot_bgcolor="#FFFFFF",
+            bargap=0.32,
+            margin=dict(
+                l=12,
+                r=25,
+                t=25,
+                b=45
+            ),
             font=dict(
-                family="Arial",
+                family="Inter, Segoe UI, sans-serif",
                 size=11,
-                color="#263449"
+                color="#53627B"
+            ),
+            hoverlabel=dict(
+                bgcolor="#17294D",
+                bordercolor="#6389ED",
+                font=dict(
+                    family="Inter, Segoe UI, sans-serif",
+                    size=12,
+                    color="#FFFFFF"
+                )
             ),
             xaxis=dict(
                 title="Revenue (£)",
                 tickprefix="£",
                 tickformat=",.0f",
                 showgrid=True,
-                gridcolor="#E9EDF3",
-                zeroline=False
+                gridcolor="#EDF1F7",
+                gridwidth=1,
+                zeroline=False,
+                linecolor="#E3E9F4",
+                tickfont=dict(
+                    size=10,
+                    color="#687790"
+                ),
+                title_font=dict(
+                    size=12,
+                    color="#53627B"
+                )
             ),
             yaxis=dict(
                 title="",
                 showgrid=False,
-                automargin=True
+                automargin=True,
+                tickfont=dict(
+                    size=10,
+                    color="#34425B"
+                )
             )
         )
 
@@ -907,44 +1411,86 @@ with country_col:
             x="total_revenue",
             y="Country",
             orientation="h",
+            color="total_revenue",
+            color_continuous_scale=[
+                "#D7F5EB",
+                "#71CDB3",
+                "#0DAB87",
+                "#087A70"
+            ],
             labels={
                 "total_revenue": "Revenue (£)",
                 "Country": "Country"
             }
         )
 
+        # Country bar appearance
         country_chart.update_traces(
-            marker_color="#269B79",
-            marker_line_width=0,
+            marker_line_color="#FFFFFF",
+            marker_line_width=1.5,
+            opacity=0.96,
             hovertemplate=(
                 "<b>%{y}</b><br>"
-                "Revenue: £%{x:,.2f}"
+                "<span style='color:#9AE6CE'>Revenue</span><br>"
+                "£%{x:,.2f}"
                 "<extra></extra>"
             )
         )
 
         country_chart.update_layout(
             template="plotly_white",
-            height=430,
+            height=455,
             showlegend=False,
-            margin=dict(l=10, r=20, t=25, b=40),
+            coloraxis_showscale=False,
+            paper_bgcolor="#FFFFFF",
+            plot_bgcolor="#FFFFFF",
+            bargap=0.32,
+            margin=dict(
+                l=12,
+                r=25,
+                t=25,
+                b=45
+            ),
             font=dict(
-                family="Arial",
+                family="Inter, Segoe UI, sans-serif",
                 size=11,
-                color="#263449"
+                color="#53627B"
+            ),
+            hoverlabel=dict(
+                bgcolor="#123D38",
+                bordercolor="#0DAB87",
+                font=dict(
+                    family="Inter, Segoe UI, sans-serif",
+                    size=12,
+                    color="#FFFFFF"
+                )
             ),
             xaxis=dict(
                 title="Revenue (£)",
                 tickprefix="£",
                 tickformat=",.0f",
                 showgrid=True,
-                gridcolor="#E9EDF3",
-                zeroline=False
+                gridcolor="#EDF1F7",
+                gridwidth=1,
+                zeroline=False,
+                linecolor="#E3E9F4",
+                tickfont=dict(
+                    size=10,
+                    color="#687790"
+                ),
+                title_font=dict(
+                    size=12,
+                    color="#53627B"
+                )
             ),
             yaxis=dict(
                 title="",
                 showgrid=False,
-                automargin=True
+                automargin=True,
+                tickfont=dict(
+                    size=10,
+                    color="#34425B"
+                )
             )
         )
 
@@ -960,9 +1506,104 @@ with country_col:
             "No country data available for these filters."
         )
 
+
+
 # ============================================================
 # AUTOMATED BUSINESS INSIGHTS
 # ============================================================
+
+st.markdown("""<style>
+.insight-card {
+    min-height: 180px;
+    height: 100%;
+    padding: 23px 21px;
+    border: 1px solid var(--insight-border);
+    border-top: 5px solid var(--insight-accent);
+    border-radius: 17px;
+    background: linear-gradient(
+        145deg,
+        #FFFFFF 35%,
+        var(--insight-tint) 100%
+    );
+    box-shadow: 0 5px 18px rgba(29, 48, 85, 0.065);
+    transition: transform 180ms ease, box-shadow 180ms ease;
+}
+
+.insight-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 12px 27px rgba(29, 48, 85, 0.12);
+}
+
+.insight-blue {
+    --insight-accent: #4169E1;
+    --insight-tint: #EFF3FF;
+    --insight-border: #DCE5FF;
+}
+
+.insight-violet {
+    --insight-accent: #8056D8;
+    --insight-tint: #F4EFFF;
+    --insight-border: #E8DEFF;
+}
+
+.insight-teal {
+    --insight-accent: #0D9B83;
+    --insight-tint: #EAF9F5;
+    --insight-border: #D3F0E8;
+}
+
+.insight-kicker {
+    color: var(--insight-accent);
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 1.2px;
+    text-transform: uppercase;
+    margin-bottom: 13px;
+}
+
+.insight-heading {
+    color: #53627B;
+    font-size: 13px;
+    font-weight: 650;
+    margin-bottom: 12px;
+}
+
+.insight-value {
+    color: #192844;
+    font-size: clamp(22px, 2vw, 29px);
+    font-weight: 800;
+    letter-spacing: -0.8px;
+    line-height: 1.3;
+    overflow-wrap: anywhere;
+}
+
+.insight-detail {
+    color: #687790;
+    font-size: 12px;
+    line-height: 1.65;
+    margin-top: 11px;
+}
+
+.insight-detail strong {
+    color: #34425B;
+    font-weight: 750;
+}
+
+.insight-message {
+    color: #53627B;
+    font-size: 13px;
+    line-height: 1.8;
+    margin-top: 9px;
+}
+
+@media (max-width: 600px) {
+    .insight-card {
+        min-height: 150px;
+        padding: 17px;
+    }
+}
+</style>""", unsafe_allow_html=True)
+
 
 st.subheader("Automated Business Insights")
 
@@ -1000,21 +1641,32 @@ if not monthly_data.empty:
 
         st.markdown("### Key Findings")
 
-        col1, col2, col3 = st.columns(3)
+        col1, col2, col3 = st.columns(3, gap="medium")
 
         with col1:
-            st.info(
-                f"**Highest Revenue Month**\n\n"
-                f"{highest_revenue_month['Month']} generated "
-                f"£{highest_revenue_month['monthly_revenue']:,.2f} "
-                f"in revenue."
+            st.markdown(
+                f"""<div class="insight-card insight-blue">
+<div class="insight-kicker">REVENUE LEADER</div>
+<div class="insight-heading">Highest Revenue Month</div>
+<div class="insight-value">{highest_revenue_month['Month']}</div>
+<div class="insight-detail">
+Generated <strong>£{highest_revenue_month['monthly_revenue']:,.2f}</strong> in revenue.
+</div>
+</div>""",
+                unsafe_allow_html=True
             )
 
         with col2:
-            st.info(
-                f"**Average Revenue per Available Month**\n\n"
-                f"The average revenue across months with available "
-                f"data was £{average_monthly_revenue:,.2f}."
+            st.markdown(
+                f"""<div class="insight-card insight-violet">
+<div class="insight-kicker">MONTHLY AVERAGE</div>
+<div class="insight-heading">Average Revenue</div>
+<div class="insight-value">£{average_monthly_revenue:,.2f}</div>
+<div class="insight-detail">
+Average revenue across months with available data.
+</div>
+</div>""",
+                unsafe_allow_html=True
             )
 
         with col3:
@@ -1051,8 +1703,13 @@ if not monthly_data.empty:
                         f"0% month-over-month growth."
                     )
 
-                st.info(
-                    f"**Revenue Growth Insight**\n\n{growth_message}"
+                st.markdown(
+                    f"""<div class="insight-card insight-teal">
+<div class="insight-kicker">GROWTH PERFORMANCE</div>
+<div class="insight-heading">Revenue Growth Insight</div>
+<div class="insight-message">{growth_message}</div>
+</div>""",
+                    unsafe_allow_html=True
                 )
 
             else:
@@ -1079,6 +1736,104 @@ else:
 # CUSTOMER INTELLIGENCE - RFM ANALYSIS
 # ============================================================
 
+# ------------------------------------------------------------
+# RFM VISUAL DESIGN
+# ------------------------------------------------------------
+
+st.markdown("""
+<style>
+
+/* Customer segment metric cards */
+
+.st-key-rfm-champions [data-testid="stMetric"],
+.st-key-rfm-at-risk [data-testid="stMetric"],
+.st-key-rfm-loyalists [data-testid="stMetric"] {
+    min-height: 125px;
+    padding: 21px !important;
+    border: 1px solid var(--rfm-border) !important;
+    border-top: 5px solid var(--rfm-accent) !important;
+    border-radius: 16px !important;
+    background: linear-gradient(
+        140deg,
+        #FFFFFF 35%,
+        var(--rfm-tint) 100%
+    ) !important;
+    box-shadow: 0 5px 18px rgba(29, 48, 85, 0.065);
+    transition: transform 180ms ease, box-shadow 180ms ease;
+}
+
+.st-key-rfm-champions [data-testid="stMetric"]:hover,
+.st-key-rfm-at-risk [data-testid="stMetric"]:hover,
+.st-key-rfm-loyalists [data-testid="stMetric"]:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 12px 27px rgba(29, 48, 85, 0.12);
+}
+
+.st-key-rfm-champions {
+    --rfm-accent: #7656D6;
+    --rfm-tint: #F4EFFF;
+    --rfm-border: #E8DEFF;
+}
+
+.st-key-rfm-at-risk {
+    --rfm-accent: #E36B78;
+    --rfm-tint: #FFF0F2;
+    --rfm-border: #F8DDE1;
+}
+
+.st-key-rfm-loyalists {
+    --rfm-accent: #0D9B83;
+    --rfm-tint: #EAF9F5;
+    --rfm-border: #D3F0E8;
+}
+
+.st-key-rfm-champions [data-testid="stMetricLabel"],
+.st-key-rfm-at-risk [data-testid="stMetricLabel"],
+.st-key-rfm-loyalists [data-testid="stMetricLabel"] {
+    color: #687790 !important;
+    font-size: 0.88rem !important;
+    font-weight: 650 !important;
+}
+
+.st-key-rfm-champions [data-testid="stMetricValue"],
+.st-key-rfm-at-risk [data-testid="stMetricValue"],
+.st-key-rfm-loyalists [data-testid="stMetricValue"] {
+    color: #192844 !important;
+    font-size: 1.8rem !important;
+    font-weight: 800 !important;
+}
+
+/* Customer table container */
+
+.st-key-rfm-customer-table [data-testid="stDataFrame"] {
+    border: 1px solid #E1E7F2;
+    border-radius: 15px;
+    box-shadow: 0 5px 18px rgba(29, 48, 85, 0.055);
+    overflow: hidden;
+}
+
+/* RFM section filter */
+
+.st-key-rfm-customer-filter [data-baseweb="select"] {
+    border-radius: 10px;
+}
+
+/* RFM recommendation expander */
+
+[data-testid="stExpander"] {
+    border: 1px solid #E1E7F2;
+    border-radius: 13px;
+    background: #FFFFFF;
+}
+
+[data-testid="stExpander"] summary {
+    font-weight: 650;
+}
+
+</style>
+""", unsafe_allow_html=True)
+
+
 st.subheader("Customer Intelligence")
 st.markdown("### RFM Customer Segmentation")
 
@@ -1102,31 +1857,37 @@ if not rfm_data.empty:
 
     total_identified_customers = len(rfm_data)
 
-    metric1, metric2, metric3 = st.columns(3, gap="medium")
+    metric1, metric2, metric3 = st.columns(
+        3,
+        gap="medium"
+    )
 
     with metric1:
-        st.metric(
-            "Champions",
-            f"{champions_count:,}",
-            help="Customers with strong recency, frequency and monetary scores.",
-            border=True
-        )
+        with st.container(key="rfm-champions"):
+            st.metric(
+                "Champions",
+                f"{champions_count:,}",
+                help="Customers with strong recency, frequency and monetary scores.",
+                border=True
+            )
 
     with metric2:
-        st.metric(
-            "At-Risk Customers",
-            f"{at_risk_count:,}",
-            help="Previously active customers who have not purchased recently.",
-            border=True
-        )
+        with st.container(key="rfm-at-risk"):
+            st.metric(
+                "At-Risk Customers",
+                f"{at_risk_count:,}",
+                help="Previously active customers who have not purchased recently.",
+                border=True
+            )
 
     with metric3:
-        st.metric(
-            "Potential Loyalists",
-            f"{potential_loyalists_count:,}",
-            help="Recent customers with potential to develop repeat-purchase behaviour.",
-            border=True
-        )
+        with st.container(key="rfm-loyalists"):
+            st.metric(
+                "Potential Loyalists",
+                f"{potential_loyalists_count:,}",
+                help="Recent customers with potential to develop repeat-purchase behaviour.",
+                border=True
+            )
 
     st.caption(
         f"Analysis covers {total_identified_customers:,} identified customers "
@@ -1144,7 +1905,20 @@ if not rfm_data.empty:
         .reset_index(name="Customers")
     )
 
-    col1, col2 = st.columns(2, gap="large")
+    # Consistent colours for customer segments
+    segment_colors = {
+        "Champions": "#7656D6",
+        "Loyal Customers": "#4169E1",
+        "Potential Loyalists": "#0D9B83",
+        "At Risk": "#E36B78",
+        "Lost Customers": "#E99A3B",
+        "Need Attention": "#8291A8"
+    }
+
+    col1, col2 = st.columns(
+        2,
+        gap="large"
+    )
 
     with col1:
 
@@ -1152,15 +1926,9 @@ if not rfm_data.empty:
             segment_data,
             names="Customer Segment",
             values="Customers",
-            hole=0.58,
-            color_discrete_sequence=[
-                "#315FA8",
-                "#269B79",
-                "#E5A443",
-                "#D65B65",
-                "#8172B3",
-                "#6B879F"
-            ]
+            hole=0.62,
+            color="Customer Segment",
+            color_discrete_map=segment_colors
         )
 
         segment_chart.update_traces(
@@ -1168,7 +1936,14 @@ if not rfm_data.empty:
             textinfo="percent",
             textfont=dict(
                 size=12,
-                color="white"
+                color="#FFFFFF",
+                family="Inter, Segoe UI, sans-serif"
+            ),
+            marker=dict(
+                line=dict(
+                    color="#FFFFFF",
+                    width=3
+                )
             ),
             hovertemplate=(
                 "<b>%{label}</b><br>"
@@ -1180,16 +1955,65 @@ if not rfm_data.empty:
 
         segment_chart.update_layout(
             template="plotly_white",
-            title="Customer Segment Distribution",
-            height=400,
-            margin=dict(l=15, r=15, t=55, b=20),
+            title=dict(
+                text="Customer Segment Distribution",
+                font=dict(
+                    size=17,
+                    color="#192844"
+                ),
+                x=0.03,
+                xanchor="left"
+            ),
+            height=425,
+            paper_bgcolor="#FFFFFF",
+            plot_bgcolor="#FFFFFF",
+            margin=dict(
+                l=15,
+                r=15,
+                t=65,
+                b=35
+            ),
+            font=dict(
+                family="Inter, Segoe UI, sans-serif",
+                size=11,
+                color="#53627B"
+            ),
+            hoverlabel=dict(
+                bgcolor="#14213D",
+                bordercolor="#7656D6",
+                font=dict(
+                    color="#FFFFFF",
+                    size=12
+                )
+            ),
             legend=dict(
                 orientation="h",
                 yanchor="top",
-                y=-0.08,
+                y=-0.07,
                 xanchor="center",
-                x=0.5
-            )
+                x=0.5,
+                font=dict(
+                    size=10,
+                    color="#53627B"
+                )
+            ),
+            annotations=[
+                dict(
+                    text=(
+                        f"<b>{total_identified_customers:,}</b>"
+                        "<br><span style='font-size:11px;"
+                        "color:#687790'>CUSTOMERS</span>"
+                    ),
+                    x=0.5,
+                    y=0.5,
+                    showarrow=False,
+                    font=dict(
+                        size=20,
+                        color="#192844",
+                        family="Inter, Segoe UI, sans-serif"
+                    )
+                )
+            ]
         )
 
         st.plotly_chart(
@@ -1212,20 +2036,15 @@ if not rfm_data.empty:
             orientation="h",
             text="Customers",
             color="Customer Segment",
-            color_discrete_sequence=[
-                "#315FA8",
-                "#269B79",
-                "#E5A443",
-                "#D65B65",
-                "#8172B3",
-                "#6B879F"
-            ]
+            color_discrete_map=segment_colors
         )
 
         segment_bar.update_traces(
             texttemplate="%{text:,}",
             textposition="outside",
             cliponaxis=False,
+            marker_line_width=0,
+            opacity=0.95,
             hovertemplate=(
                 "<b>%{y}</b><br>"
                 "Customers: %{x:,}"
@@ -1235,20 +2054,61 @@ if not rfm_data.empty:
 
         segment_bar.update_layout(
             template="plotly_white",
-            title="Customers by Segment",
-            height=400,
+            title=dict(
+                text="Customers by Segment",
+                font=dict(
+                    size=17,
+                    color="#192844"
+                ),
+                x=0.03,
+                xanchor="left"
+            ),
+            height=425,
             showlegend=False,
-            margin=dict(l=15, r=45, t=55, b=35),
+            paper_bgcolor="#FFFFFF",
+            plot_bgcolor="#FFFFFF",
+            bargap=0.32,
+            margin=dict(
+                l=15,
+                r=45,
+                t=65,
+                b=35
+            ),
+            font=dict(
+                family="Inter, Segoe UI, sans-serif",
+                size=11,
+                color="#53627B"
+            ),
+            hoverlabel=dict(
+                bgcolor="#14213D",
+                bordercolor="#4169E1",
+                font=dict(
+                    color="#FFFFFF",
+                    size=12
+                )
+            ),
             xaxis=dict(
                 title="Number of Customers",
                 showgrid=True,
-                gridcolor="#E9EDF3",
-                zeroline=False
+                gridcolor="#EDF1F7",
+                zeroline=False,
+                tickfont=dict(
+                    size=10,
+                    color="#687790"
+                ),
+                title_font=dict(
+                    size=12,
+                    color="#53627B"
+                )
             ),
             yaxis=dict(
                 title="",
                 showgrid=False,
-                automargin=True
+                automargin=True,
+                tickfont=dict(
+                    size=10,
+                    color="#34425B"
+                )
             )
         )
 
@@ -1268,11 +2128,12 @@ if not rfm_data.empty:
         rfm_data["segment"].dropna().unique().tolist()
     )
 
-    selected_segment = st.selectbox(
-        "Filter customers by segment",
-        options=["All Segments"] + available_segments,
-        help="Select a customer segment to inspect its individual customers."
-    )
+    with st.container(key="rfm-customer-filter"):
+        selected_segment = st.selectbox(
+            "Filter customers by segment",
+            options=["All Segments"] + available_segments,
+            help="Select a customer segment to inspect its individual customers."
+        )
 
     if selected_segment == "All Segments":
         filtered_rfm_data = rfm_data.copy()
@@ -1286,48 +2147,49 @@ if not rfm_data.empty:
         f"{len(rfm_data):,} identified customers."
     )
 
-    st.dataframe(
-        filtered_rfm_data[
-            [
-                "customer_id",
-                "recency",
-                "frequency",
+    with st.container(key="rfm-customer-table"):
+        st.dataframe(
+            filtered_rfm_data[
+                [
+                    "customer_id",
+                    "recency",
+                    "frequency",
+                    "monetary",
+                    "RFM_score",
+                    "segment"
+                ]
+            ].sort_values(
                 "monetary",
-                "RFM_score",
-                "segment"
-            ]
-        ].sort_values(
-            "monetary",
-            ascending=False
-        ),
-        width="stretch",
-        hide_index=True,
-        column_config={
-            "customer_id": st.column_config.NumberColumn(
-                "Customer ID",
-                format="%d"
+                ascending=False
             ),
-            "recency": st.column_config.NumberColumn(
-                "Recency (Days)",
-                help="Days since the customer's last purchase."
-            ),
-            "frequency": st.column_config.NumberColumn(
-                "Frequency",
-                help="Number of distinct invoices."
-            ),
-            "monetary": st.column_config.NumberColumn(
-                "Monetary Value (£)",
-                format="£%.2f",
-                help="Total recorded revenue generated by the customer."
-            ),
-            "RFM_score": st.column_config.TextColumn(
-                "RFM Score"
-            ),
-            "segment": st.column_config.TextColumn(
-                "Customer Segment"
-            )
-        }
-    )
+            width="stretch",
+            hide_index=True,
+            column_config={
+                "customer_id": st.column_config.NumberColumn(
+                    "Customer ID",
+                    format="%d"
+                ),
+                "recency": st.column_config.NumberColumn(
+                    "Recency (Days)",
+                    help="Days since the customer's last purchase."
+                ),
+                "frequency": st.column_config.NumberColumn(
+                    "Frequency",
+                    help="Number of distinct invoices."
+                ),
+                "monetary": st.column_config.NumberColumn(
+                    "Monetary Value (£)",
+                    format="£%.2f",
+                    help="Total recorded revenue generated by the customer."
+                ),
+                "RFM_score": st.column_config.TextColumn(
+                    "RFM Score"
+                ),
+                "segment": st.column_config.TextColumn(
+                    "Customer Segment"
+                )
+            }
+        )
 
     # --------------------------------------------------------
     # RECOMMENDED BUSINESS ACTIONS
@@ -1362,28 +2224,226 @@ else:
         "No identified customer data available for the selected filters."
     )
 
+
 # ============================================================
 # 13. CUSTOMER ANALYSIS
 # ============================================================
 
+# ------------------------------------------------------------
+# CUSTOMER AND PRODUCT VISUAL DESIGN
+# ------------------------------------------------------------
+
+st.markdown("""
+<style>
+
+/* ==========================================
+   TOP CUSTOMER TABLE
+========================================== */
+
+.st-key-top-customers-section h3 {
+    color: #192844 !important;
+    font-weight: 750 !important;
+    letter-spacing: -0.45px;
+}
+
+.st-key-top-customers-table {
+    background: linear-gradient(
+        145deg,
+        #FFFFFF 35%,
+        #F3F5FF 100%
+    );
+    border: 1px solid #E2E7F3;
+    border-radius: 17px;
+    padding: 13px;
+    box-shadow: 0 6px 20px rgba(29, 48, 85, 0.06);
+}
+
+.st-key-top-customers-table [data-testid="stDataFrame"] {
+    border: 1px solid #E6EBF4;
+    border-radius: 12px;
+    overflow: hidden;
+}
+
+/* ==========================================
+   PRODUCT INTELLIGENCE SECTION
+========================================== */
+
+.st-key-product-intelligence-section h2 {
+    color: #192844 !important;
+    font-weight: 800 !important;
+    letter-spacing: -0.6px;
+}
+
+.st-key-product-intelligence-section h3 {
+    color: #293B60 !important;
+    font-weight: 750 !important;
+}
+
+/* Product KPI cards */
+
+.st-key-product-kpi-0 [data-testid="stMetric"],
+.st-key-product-kpi-1 [data-testid="stMetric"],
+.st-key-product-kpi-2 [data-testid="stMetric"] {
+    min-height: 120px;
+    padding: 21px !important;
+    border: 1px solid var(--product-border) !important;
+    border-top: 5px solid var(--product-accent) !important;
+    border-radius: 16px !important;
+    background: linear-gradient(
+        140deg,
+        #FFFFFF 35%,
+        var(--product-tint) 100%
+    ) !important;
+    box-shadow: 0 5px 18px rgba(29, 48, 85, 0.065);
+    transition: transform 180ms ease, box-shadow 180ms ease;
+}
+
+.st-key-product-kpi-0 [data-testid="stMetric"]:hover,
+.st-key-product-kpi-1 [data-testid="stMetric"]:hover,
+.st-key-product-kpi-2 [data-testid="stMetric"]:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 12px 27px rgba(29, 48, 85, 0.12);
+}
+
+.st-key-product-kpi-0 {
+    --product-accent: #4169E1;
+    --product-tint: #EFF3FF;
+    --product-border: #DCE5FF;
+}
+
+.st-key-product-kpi-1 {
+    --product-accent: #7656D6;
+    --product-tint: #F4EFFF;
+    --product-border: #E8DEFF;
+}
+
+.st-key-product-kpi-2 {
+    --product-accent: #0D9B83;
+    --product-tint: #EAF9F5;
+    --product-border: #D3F0E8;
+}
+
+.st-key-product-kpi-0 [data-testid="stMetricLabel"],
+.st-key-product-kpi-1 [data-testid="stMetricLabel"],
+.st-key-product-kpi-2 [data-testid="stMetricLabel"] {
+    color: #687790 !important;
+    font-size: 0.87rem !important;
+    font-weight: 650 !important;
+}
+
+.st-key-product-kpi-0 [data-testid="stMetricValue"],
+.st-key-product-kpi-1 [data-testid="stMetricValue"],
+.st-key-product-kpi-2 [data-testid="stMetricValue"] {
+    color: #192844 !important;
+    font-size: 1.75rem !important;
+    font-weight: 800 !important;
+}
+
+/* Product highlight cards */
+
+.st-key-product-highlight-0 [data-testid="stMetric"],
+.st-key-product-highlight-1 [data-testid="stMetric"] {
+    min-height: 110px;
+    padding: 19px !important;
+    border: 1px solid var(--highlight-border) !important;
+    border-left: 5px solid var(--highlight-accent) !important;
+    border-radius: 14px !important;
+    background: linear-gradient(
+        135deg,
+        #FFFFFF 35%,
+        var(--highlight-tint) 100%
+    ) !important;
+    box-shadow: 0 4px 15px rgba(29, 48, 85, 0.055);
+}
+
+.st-key-product-highlight-0 {
+    --highlight-accent: #4169E1;
+    --highlight-tint: #EFF3FF;
+    --highlight-border: #DCE5FF;
+}
+
+.st-key-product-highlight-1 {
+    --highlight-accent: #0D9B83;
+    --highlight-tint: #EAF9F5;
+    --highlight-border: #D3F0E8;
+}
+
+/* Product chart containers */
+
+.st-key-product-intelligence-section [data-testid="stPlotlyChart"] {
+    border: 1px solid #E3E9F4;
+    border-radius: 16px;
+    box-shadow: 0 5px 18px rgba(29, 48, 85, 0.055);
+    background: #FFFFFF;
+    padding: 10px;
+}
+
+/* Product performance table */
+
+.st-key-product-performance-table {
+    background: linear-gradient(
+        145deg,
+        #FFFFFF 35%,
+        #F5F6FF 100%
+    );
+    border: 1px solid #E2E7F3;
+    border-radius: 17px;
+    padding: 13px;
+    box-shadow: 0 6px 20px rgba(29, 48, 85, 0.06);
+}
+
+.st-key-product-performance-table [data-testid="stDataFrame"] {
+    border: 1px solid #E6EBF4;
+    border-radius: 12px;
+    overflow: hidden;
+}
+
+/* Responsive product metrics */
+
+@media (max-width: 600px) {
+    .st-key-product-kpi-0 [data-testid="stMetric"],
+    .st-key-product-kpi-1 [data-testid="stMetric"],
+    .st-key-product-kpi-2 [data-testid="stMetric"] {
+        min-height: 105px;
+        padding: 14px !important;
+    }
+
+    .st-key-product-kpi-0 [data-testid="stMetricValue"],
+    .st-key-product-kpi-1 [data-testid="stMetricValue"],
+    .st-key-product-kpi-2 [data-testid="stMetricValue"] {
+        font-size: 1.35rem !important;
+    }
+}
+
+</style>
+""", unsafe_allow_html=True)
+
+
+# ------------------------------------------------------------
+# TOP CUSTOMERS BY REVENUE
+# ------------------------------------------------------------
+
 st.divider()
 
-st.subheader("Top 10 Customers by Revenue")
+with st.container(key="top-customers-section"):
 
+    st.subheader("Top 10 Customers by Revenue")
 
-if not customer_data.empty:
+    if not customer_data.empty:
 
-    st.dataframe(
-        customer_data,
-        width="stretch",
-        hide_index=True
-    )
+        with st.container(key="top-customers-table"):
 
-else:
+            st.dataframe(
+                customer_data,
+                width="stretch",
+                hide_index=True
+            )
 
-    st.info(
-        "No identified customer data available for these filters."
-    )
+    else:
+
+        st.info(
+            "No identified customer data available for these filters."
+        )
 
 
 # ============================================================
@@ -1391,249 +2451,515 @@ else:
 # ============================================================
 
 st.divider()
-st.header("Product Intelligence")
 
-st.caption(
-    "Explore product revenue, sales volume and order performance."
-)
+with st.container(key="product-intelligence-section"):
 
-if not product_performance.empty:
+    st.header("Product Intelligence")
 
-    # --------------------------------------------------------
-    # KEY PRODUCT METRICS
-    # --------------------------------------------------------
-
-    top_revenue_product = product_performance.loc[
-        product_performance["total_revenue"].idxmax()
-    ]
-
-    top_quantity_product = product_performance.loc[
-        product_performance["total_quantity_sold"].idxmax()
-    ]
-
-    col1, col2, col3 = st.columns(3, gap="medium")
-
-    with col1:
-        st.metric(
-            "Products Analysed",
-            f"{len(product_performance):,}",
-            help="Number of distinct products in the selected data.",
-            border=True
-        )
-
-    with col2:
-        st.metric(
-            "Total Product Revenue",
-            f"£{product_performance['total_revenue'].sum():,.2f}",
-            help="Combined recorded revenue across the analysed products. This is not profit.",
-            border=True
-        )
-
-    with col3:
-        st.metric(
-            "Total Units Sold",
-            f"{product_performance['total_quantity_sold'].sum():,.0f}",
-            help="Combined quantity sold across the analysed products.",
-            border=True
-        )
-
-    # --------------------------------------------------------
-    # PRODUCT PERFORMANCE HIGHLIGHTS
-    # --------------------------------------------------------
-
-    st.markdown("### Product Performance Highlights")
-
-    highlight1, highlight2 = st.columns(2, gap="medium")
-
-    with highlight1:
-        st.metric(
-            "Highest Revenue Product",
-            f"£{top_revenue_product['total_revenue']:,.2f}",
-            help=f"Product: {top_revenue_product['Description']}"
-        )
-
-    with highlight2:
-        st.metric(
-            "Highest Quantity Product",
-            f"{top_quantity_product['total_quantity_sold']:,.0f} units",
-            help=f"Product: {top_quantity_product['Description']}"
-        )
-    # --------------------------------------------------------
-    # PRODUCT PERFORMANCE CHARTS
-    # --------------------------------------------------------
-
-    revenue_tab, quantity_tab = st.tabs(
-        ["Top Products by Revenue", "Top Products by Quantity"]
+    st.caption(
+        "Explore product revenue, sales volume and order performance."
     )
 
-    with revenue_tab:
+    if not product_performance.empty:
 
-        top_revenue = (
-            product_performance
-            .nlargest(10, "total_revenue")
-            .sort_values("total_revenue", ascending=True)
-            .copy()
+        # ----------------------------------------------------
+        # KEY PRODUCT METRICS
+        # ----------------------------------------------------
+
+        top_revenue_product = product_performance.loc[
+            product_performance["total_revenue"].idxmax()
+        ]
+
+        top_quantity_product = product_performance.loc[
+            product_performance["total_quantity_sold"].idxmax()
+        ]
+
+        col1, col2, col3 = st.columns(
+            3,
+            gap="medium"
         )
 
-        fig_revenue = px.bar(
-            top_revenue,
-            x="total_revenue",
-            y="Description",
-            orientation="h",
-            labels={
-                "total_revenue": "Revenue (£)",
-                "Description": "Product",
-                "total_quantity_sold": "Units Sold",
-                "total_orders": "Orders"
-            },
-            hover_data={
-                "total_revenue": ":,.2f",
-                "total_quantity_sold": ":,.0f",
-                "total_orders": ":,.0f"
-            }
+        with col1:
+
+            with st.container(key="product-kpi-0"):
+
+                st.metric(
+                    "Products Analysed",
+                    f"{len(product_performance):,}",
+                    help="Number of distinct products in the selected data.",
+                    border=True
+                )
+
+        with col2:
+
+            with st.container(key="product-kpi-1"):
+
+                st.metric(
+                    "Total Product Revenue",
+                    f"£{product_performance['total_revenue'].sum():,.2f}",
+                    help="Combined recorded revenue across the analysed products. This is not profit.",
+                    border=True
+                )
+
+        with col3:
+
+            with st.container(key="product-kpi-2"):
+
+                st.metric(
+                    "Total Units Sold",
+                    f"{product_performance['total_quantity_sold'].sum():,.0f}",
+                    help="Combined quantity sold across the analysed products.",
+                    border=True
+                )
+
+        # ----------------------------------------------------
+        # PRODUCT PERFORMANCE HIGHLIGHTS
+        # ----------------------------------------------------
+
+        st.markdown("### Product Performance Highlights")
+
+        highlight1, highlight2 = st.columns(
+            2,
+            gap="medium"
         )
 
-        fig_revenue.update_traces(
-            marker_color="#315FA8",
-            marker_line_width=0,
-            hovertemplate=(
-                "<b>%{y}</b><br>"
-                "Revenue: £%{x:,.2f}<br>"
-                "<extra></extra>"
+        with highlight1:
+
+            with st.container(key="product-highlight-0"):
+
+                st.metric(
+                    "Highest Revenue Product",
+                    f"£{top_revenue_product['total_revenue']:,.2f}",
+                    help=f"Product: {top_revenue_product['Description']}"
+                )
+
+        with highlight2:
+
+            with st.container(key="product-highlight-1"):
+
+                st.metric(
+                    "Highest Quantity Product",
+                    f"{top_quantity_product['total_quantity_sold']:,.0f} units",
+                    help=f"Product: {top_quantity_product['Description']}"
+                )
+
+        # ----------------------------------------------------
+        # PRODUCT PERFORMANCE CHARTS
+        # ----------------------------------------------------
+
+        revenue_tab, quantity_tab = st.tabs(
+            [
+                "Top Products by Revenue",
+                "Top Products by Quantity"
+            ]
+        )
+
+        with revenue_tab:
+
+            top_revenue = (
+                product_performance
+                .nlargest(10, "total_revenue")
+                .sort_values("total_revenue", ascending=True)
+                .copy()
             )
-        )
 
-        fig_revenue.update_layout(
-            template="plotly_white",
-            height=450,
-            showlegend=False,
-            margin=dict(l=10, r=25, t=25, b=40),
-            xaxis=dict(
-                title="Revenue (£)",
-                tickprefix="£",
-                tickformat=",.0f",
-                showgrid=True,
-                gridcolor="#E9EDF3",
-                zeroline=False
-            ),
-            yaxis=dict(
-                title="",
-                showgrid=False,
-                automargin=True
+            fig_revenue = px.bar(
+                top_revenue,
+                x="total_revenue",
+                y="Description",
+                orientation="h",
+                color="total_revenue",
+                color_continuous_scale=[
+                    "#DCE6FF",
+                    "#6389ED",
+                    "#4169E1",
+                    "#7656D6"
+                ],
+                labels={
+                    "total_revenue": "Revenue (£)",
+                    "Description": "Product",
+                    "total_quantity_sold": "Units Sold",
+                    "total_orders": "Orders"
+                },
+                hover_data={
+                    "total_revenue": ":,.2f",
+                    "total_quantity_sold": ":,.0f",
+                    "total_orders": ":,.0f"
+                }
             )
-        )
 
-        st.plotly_chart(
-            fig_revenue,
-            width="stretch",
-            config={"displayModeBar": False}
-        )
-
-    with quantity_tab:
-
-        top_quantity = (
-            product_performance
-            .nlargest(10, "total_quantity_sold")
-            .sort_values("total_quantity_sold", ascending=True)
-            .copy()
-        )
-
-        fig_quantity = px.bar(
-            top_quantity,
-            x="total_quantity_sold",
-            y="Description",
-            orientation="h",
-            labels={
-                "total_quantity_sold": "Quantity Sold",
-                "Description": "Product",
-                "total_revenue": "Revenue (£)",
-                "total_orders": "Orders"
-            },
-            hover_data={
-                "total_revenue": ":,.2f",
-                "total_quantity_sold": ":,.0f",
-                "total_orders": ":,.0f"
-            }
-        )
-
-        fig_quantity.update_traces(
-            marker_color="#269B79",
-            marker_line_width=0,
-            hovertemplate=(
-                "<b>%{y}</b><br>"
-                "Quantity Sold: %{x:,.0f} units<br>"
-                "<extra></extra>"
+            fig_revenue.update_traces(
+                marker_line_color="#FFFFFF",
+                marker_line_width=1.5,
+                opacity=0.96,
+                hovertemplate=(
+                    "<b>%{y}</b><br>"
+                    "Revenue: £%{x:,.2f}<br>"
+                    "<extra></extra>"
+                )
             )
-        )
 
-        fig_quantity.update_layout(
-            template="plotly_white",
-            height=450,
-            showlegend=False,
-            margin=dict(l=10, r=25, t=25, b=40),
-            xaxis=dict(
-                title="Quantity Sold",
-                tickformat=",.0f",
-                showgrid=True,
-                gridcolor="#E9EDF3",
-                zeroline=False
-            ),
-            yaxis=dict(
-                title="",
-                showgrid=False,
-                automargin=True
+            fig_revenue.update_layout(
+                template="plotly_white",
+                height=450,
+                showlegend=False,
+                coloraxis_showscale=False,
+                paper_bgcolor="#FFFFFF",
+                plot_bgcolor="#FFFFFF",
+                bargap=0.32,
+                margin=dict(
+                    l=10,
+                    r=25,
+                    t=25,
+                    b=40
+                ),
+                font=dict(
+                    family="Inter, Segoe UI, sans-serif",
+                    size=11,
+                    color="#53627B"
+                ),
+                hoverlabel=dict(
+                    bgcolor="#17294D",
+                    bordercolor="#6389ED",
+                    font=dict(
+                        family="Inter, Segoe UI, sans-serif",
+                        size=12,
+                        color="#FFFFFF"
+                    )
+                ),
+                xaxis=dict(
+                    title="Revenue (£)",
+                    tickprefix="£",
+                    tickformat=",.0f",
+                    showgrid=True,
+                    gridcolor="#EDF1F7",
+                    zeroline=False,
+                    tickfont=dict(
+                        size=10,
+                        color="#687790"
+                    ),
+                    title_font=dict(
+                        size=12,
+                        color="#53627B"
+                    )
+                ),
+                yaxis=dict(
+                    title="",
+                    showgrid=False,
+                    automargin=True,
+                    tickfont=dict(
+                        size=10,
+                        color="#34425B"
+                    )
+                )
             )
-        )
 
-        st.plotly_chart(
-            fig_quantity,
-            width="stretch",
-            config={"displayModeBar": False}
-        )
-
-    # --------------------------------------------------------
-    # COMPLETE PRODUCT PERFORMANCE TABLE
-    # --------------------------------------------------------
-
-    st.markdown("### Product Performance Details")
-
-    st.dataframe(
-        product_performance.sort_values(
-            "total_revenue",
-            ascending=False
-        ).reset_index(drop=True),
-        width="stretch",
-        hide_index=True,
-        column_config={
-            "Description": st.column_config.TextColumn(
-                "Product"
-            ),
-            "total_revenue": st.column_config.NumberColumn(
-                "Total Revenue (£)",
-                format="£%.2f"
-            ),
-            "total_quantity_sold": st.column_config.NumberColumn(
-                "Units Sold",
-                format="%d"
-            ),
-            "total_orders": st.column_config.NumberColumn(
-                "Total Orders",
-                format="%d"
+            st.plotly_chart(
+                fig_revenue,
+                width="stretch",
+                config={"displayModeBar": False}
             )
-        }
-    )
 
-else:
+        with quantity_tab:
 
-    st.info(
-        "No product data available for the selected filters."
-    )
+            top_quantity = (
+                product_performance
+                .nlargest(10, "total_quantity_sold")
+                .sort_values("total_quantity_sold", ascending=True)
+                .copy()
+            )
 
+            fig_quantity = px.bar(
+                top_quantity,
+                x="total_quantity_sold",
+                y="Description",
+                orientation="h",
+                color="total_quantity_sold",
+                color_continuous_scale=[
+                    "#D7F5EB",
+                    "#71CDB3",
+                    "#0DAB87",
+                    "#087A70"
+                ],
+                labels={
+                    "total_quantity_sold": "Quantity Sold",
+                    "Description": "Product",
+                    "total_revenue": "Revenue (£)",
+                    "total_orders": "Orders"
+                },
+                hover_data={
+                    "total_revenue": ":,.2f",
+                    "total_quantity_sold": ":,.0f",
+                    "total_orders": ":,.0f"
+                }
+            )
 
+            fig_quantity.update_traces(
+                marker_line_color="#FFFFFF",
+                marker_line_width=1.5,
+                opacity=0.96,
+                hovertemplate=(
+                    "<b>%{y}</b><br>"
+                    "Quantity Sold: %{x:,.0f} units<br>"
+                    "<extra></extra>"
+                )
+            )
+
+            fig_quantity.update_layout(
+                template="plotly_white",
+                height=450,
+                showlegend=False,
+                coloraxis_showscale=False,
+                paper_bgcolor="#FFFFFF",
+                plot_bgcolor="#FFFFFF",
+                bargap=0.32,
+                margin=dict(
+                    l=10,
+                    r=25,
+                    t=25,
+                    b=40
+                ),
+                font=dict(
+                    family="Inter, Segoe UI, sans-serif",
+                    size=11,
+                    color="#53627B"
+                ),
+                hoverlabel=dict(
+                    bgcolor="#123D38",
+                    bordercolor="#0DAB87",
+                    font=dict(
+                        family="Inter, Segoe UI, sans-serif",
+                        size=12,
+                        color="#FFFFFF"
+                    )
+                ),
+                xaxis=dict(
+                    title="Quantity Sold",
+                    tickformat=",.0f",
+                    showgrid=True,
+                    gridcolor="#EDF1F7",
+                    zeroline=False,
+                    tickfont=dict(
+                        size=10,
+                        color="#687790"
+                    ),
+                    title_font=dict(
+                        size=12,
+                        color="#53627B"
+                    )
+                ),
+                yaxis=dict(
+                    title="",
+                    showgrid=False,
+                    automargin=True,
+                    tickfont=dict(
+                        size=10,
+                        color="#34425B"
+                    )
+                )
+            )
+
+            st.plotly_chart(
+                fig_quantity,
+                width="stretch",
+                config={"displayModeBar": False}
+            )
+
+        # ----------------------------------------------------
+        # COMPLETE PRODUCT PERFORMANCE TABLE
+        # ----------------------------------------------------
+
+        st.markdown("### Product Performance Details")
+
+        with st.container(key="product-performance-table"):
+
+            st.dataframe(
+                product_performance.sort_values(
+                    "total_revenue",
+                    ascending=False
+                ).reset_index(drop=True),
+                width="stretch",
+                hide_index=True,
+                column_config={
+                    "Description": st.column_config.TextColumn(
+                        "Product"
+                    ),
+                    "total_revenue": st.column_config.NumberColumn(
+                        "Total Revenue (£)",
+                        format="£%.2f"
+                    ),
+                    "total_quantity_sold": st.column_config.NumberColumn(
+                        "Units Sold",
+                        format="%d"
+                    ),
+                    "total_orders": st.column_config.NumberColumn(
+                        "Total Orders",
+                        format="%d"
+                    )
+                }
+            )
+
+    else:
+
+        st.info(
+            "No product data available for the selected filters."
+        )
 
 # ============================================================
 # SALES ANOMALY DETECTION
 # ============================================================
+
+# ------------------------------------------------------------
+# ANOMALY SECTION VISUAL DESIGN
+# ------------------------------------------------------------
+
+st.markdown("""
+<style>
+
+/* ==========================================
+   ANOMALY SUMMARY CARDS
+========================================== */
+
+.st-key-anomaly-kpi-0 [data-testid="stMetric"],
+.st-key-anomaly-kpi-1 [data-testid="stMetric"],
+.st-key-anomaly-kpi-2 [data-testid="stMetric"],
+.st-key-anomaly-kpi-3 [data-testid="stMetric"] {
+    min-height: 116px;
+    padding: 19px !important;
+    border: 1px solid var(--anomaly-border) !important;
+    border-top: 5px solid var(--anomaly-accent) !important;
+    border-radius: 15px !important;
+    background: linear-gradient(
+        140deg,
+        #FFFFFF 35%,
+        var(--anomaly-tint) 100%
+    ) !important;
+    box-shadow: 0 5px 18px rgba(29, 48, 85, 0.065);
+    transition: transform 180ms ease, box-shadow 180ms ease;
+}
+
+.st-key-anomaly-kpi-0 [data-testid="stMetric"]:hover,
+.st-key-anomaly-kpi-1 [data-testid="stMetric"]:hover,
+.st-key-anomaly-kpi-2 [data-testid="stMetric"]:hover,
+.st-key-anomaly-kpi-3 [data-testid="stMetric"]:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 12px 25px rgba(29, 48, 85, 0.12);
+}
+
+.st-key-anomaly-kpi-0 {
+    --anomaly-accent: #4169E1;
+    --anomaly-tint: #EFF3FF;
+    --anomaly-border: #DCE5FF;
+}
+
+.st-key-anomaly-kpi-1 {
+    --anomaly-accent: #E36B78;
+    --anomaly-tint: #FFF0F2;
+    --anomaly-border: #F8DDE1;
+}
+
+.st-key-anomaly-kpi-2 {
+    --anomaly-accent: #E99A3B;
+    --anomaly-tint: #FFF5E9;
+    --anomaly-border: #F8E5CD;
+}
+
+.st-key-anomaly-kpi-3 {
+    --anomaly-accent: #7656D6;
+    --anomaly-tint: #F4EFFF;
+    --anomaly-border: #E8DEFF;
+}
+
+.st-key-anomaly-kpi-0 [data-testid="stMetricLabel"],
+.st-key-anomaly-kpi-1 [data-testid="stMetricLabel"],
+.st-key-anomaly-kpi-2 [data-testid="stMetricLabel"],
+.st-key-anomaly-kpi-3 [data-testid="stMetricLabel"] {
+    color: #687790 !important;
+    font-size: 0.84rem !important;
+    font-weight: 650 !important;
+}
+
+.st-key-anomaly-kpi-0 [data-testid="stMetricValue"],
+.st-key-anomaly-kpi-1 [data-testid="stMetricValue"],
+.st-key-anomaly-kpi-2 [data-testid="stMetricValue"],
+.st-key-anomaly-kpi-3 [data-testid="stMetricValue"] {
+    color: #192844 !important;
+    font-size: 1.7rem !important;
+    font-weight: 800 !important;
+}
+
+/* ==========================================
+   ANOMALY CHART SURFACES
+========================================== */
+
+.st-key-anomaly-scatter-chart,
+.st-key-anomaly-severity-chart {
+    background: linear-gradient(
+        145deg,
+        #FFFFFF 40%,
+        #F5F7FF 100%
+    );
+    border: 1px solid #E2E7F3;
+    border-radius: 17px;
+    padding: 10px;
+    box-shadow: 0 5px 18px rgba(29, 48, 85, 0.055);
+}
+
+/* ==========================================
+   ANOMALY TABLE SURFACES
+========================================== */
+
+.st-key-anomaly-small-table,
+.st-key-anomaly-threshold-table,
+.st-key-anomaly-flagged-table {
+    background: linear-gradient(
+        145deg,
+        #FFFFFF 40%,
+        #F5F7FF 100%
+    );
+    border: 1px solid #E2E7F3;
+    border-radius: 16px;
+    padding: 12px;
+    box-shadow: 0 5px 18px rgba(29, 48, 85, 0.055);
+}
+
+.st-key-anomaly-small-table [data-testid="stDataFrame"],
+.st-key-anomaly-threshold-table [data-testid="stDataFrame"],
+.st-key-anomaly-flagged-table [data-testid="stDataFrame"] {
+    border: 1px solid #E6EBF4;
+    border-radius: 11px;
+    overflow: hidden;
+}
+
+/* ==========================================
+   ANOMALY FILTER
+========================================== */
+
+.st-key-anomaly-severity-filter [data-baseweb="select"] {
+    border-radius: 10px;
+}
+
+/* ==========================================
+   METHODOLOGY NOTE
+========================================== */
+
+.st-key-anomaly-methodology {
+    background: #F0F3FC;
+    border-left: 4px solid #7656D6;
+    border-radius: 9px;
+    padding: 10px 15px;
+}
+
+.st-key-anomaly-methodology p {
+    color: #53627B !important;
+    font-size: 12px;
+    line-height: 1.7;
+    margin: 0;
+}
+
+</style>
+""", unsafe_allow_html=True)
+
 
 st.divider()
 st.header("Sales Anomaly Detection")
@@ -1642,6 +2968,7 @@ st.caption(
     "Identify unusual transaction patterns using the "
     "Interquartile Range (IQR) method."
 )
+
 
 if not anomaly_data.empty:
 
@@ -1665,38 +2992,45 @@ if not anomaly_data.empty:
     # ANOMALY SUMMARY METRICS
     # --------------------------------------------------------
 
-    col1, col2, col3, col4 = st.columns(4, gap="medium")
+    col1, col2, col3, col4 = st.columns(
+        4,
+        gap="medium"
+    )
 
     with col1:
-        st.metric(
-            "Transactions Analysed",
-            f"{len(anomaly_data):,}",
-            border=True
-        )
+        with st.container(key="anomaly-kpi-0"):
+            st.metric(
+                "Transactions Analysed",
+                f"{len(anomaly_data):,}",
+                border=True
+            )
 
     with col2:
-        st.metric(
-            "Flagged Transactions",
-            f"{len(flagged_data):,}",
-            border=True,
-            help="Transactions exceeding at least one IQR threshold."
-        )
+        with st.container(key="anomaly-kpi-1"):
+            st.metric(
+                "Flagged Transactions",
+                f"{len(flagged_data):,}",
+                border=True,
+                help="Transactions exceeding at least one IQR threshold."
+            )
 
     with col3:
-        st.metric(
-            "Single Pattern",
-            f"{single_count:,}",
-            border=True,
-            help="Transactions exceeding one statistical threshold."
-        )
+        with st.container(key="anomaly-kpi-2"):
+            st.metric(
+                "Single Pattern",
+                f"{single_count:,}",
+                border=True,
+                help="Transactions exceeding one statistical threshold."
+            )
 
     with col4:
-        st.metric(
-            "Multiple Patterns",
-            f"{multiple_count:,}",
-            border=True,
-            help="Transactions exceeding two or more statistical thresholds."
-        )
+        with st.container(key="anomaly-kpi-3"):
+            st.metric(
+                "Multiple Patterns",
+                f"{multiple_count:,}",
+                border=True,
+                help="Transactions exceeding two or more statistical thresholds."
+            )
 
     # --------------------------------------------------------
     # INSUFFICIENT DATA HANDLING
@@ -1710,21 +3044,23 @@ if not anomaly_data.empty:
             "Available transactions are shown without anomaly classifications."
         )
 
-        st.dataframe(
-            anomaly_data[
-                [
-                    "Invoice",
-                    "invoice_date",
-                    "Country",
-                    "total_quantity",
-                    "total_revenue",
-                    "product_lines",
-                    "anomaly_severity"
-                ]
-            ],
-            width="stretch",
-            hide_index=True
-        )
+        with st.container(key="anomaly-small-table"):
+
+            st.dataframe(
+                anomaly_data[
+                    [
+                        "Invoice",
+                        "invoice_date",
+                        "Country",
+                        "total_quantity",
+                        "total_revenue",
+                        "product_lines",
+                        "anomaly_severity"
+                    ]
+                ],
+                width="stretch",
+                hide_index=True
+            )
 
     else:
 
@@ -1760,8 +3096,8 @@ if not anomaly_data.empty:
             y="total_revenue",
             color="Transaction Type",
             color_discrete_map={
-                "Normal Transaction": "#315FA8",
-                "Flagged Transaction": "#D65B65"
+                "Normal Transaction": "#4169E1",
+                "Flagged Transaction": "#E36B78"
             },
             hover_data=[
                 "Invoice",
@@ -1775,11 +3111,17 @@ if not anomaly_data.empty:
                 "total_quantity": "Transaction Quantity",
                 "total_revenue": "Transaction Revenue (£)"
             },
-            opacity=0.7
+            opacity=0.78
         )
 
         scatter_chart.update_traces(
-            marker=dict(size=7),
+            marker=dict(
+                size=8,
+                line=dict(
+                    color="#FFFFFF",
+                    width=0.8
+                )
+            ),
             hovertemplate=(
                 "<b>Invoice:</b> %{customdata[0]}<br>"
                 "<b>Quantity:</b> %{x:,.0f}<br>"
@@ -1790,39 +3132,92 @@ if not anomaly_data.empty:
 
         scatter_chart.update_layout(
             template="plotly_white",
-            height=480,
-            title="Transaction Revenue vs Quantity",
-            margin=dict(l=20, r=20, t=55, b=40),
+            height=490,
+            title=dict(
+                text="Transaction Revenue vs Quantity",
+                font=dict(
+                    size=17,
+                    color="#192844"
+                ),
+                x=0.03,
+                xanchor="left"
+            ),
+            paper_bgcolor="#FFFFFF",
+            plot_bgcolor="#FFFFFF",
+            margin=dict(
+                l=25,
+                r=25,
+                t=65,
+                b=45
+            ),
             font=dict(
-                family="Arial",
+                family="Inter, Segoe UI, sans-serif",
                 size=12,
-                color="#263449"
+                color="#53627B"
+            ),
+            hoverlabel=dict(
+                bgcolor="#14213D",
+                bordercolor="#6389ED",
+                font=dict(
+                    family="Inter, Segoe UI, sans-serif",
+                    size=12,
+                    color="#FFFFFF"
+                )
             ),
             xaxis=dict(
                 title="Transaction Quantity",
                 showgrid=True,
-                gridcolor="#E9EDF3",
-                zeroline=False
+                gridcolor="#EDF1F7",
+                zeroline=False,
+                title_font=dict(
+                    size=12,
+                    color="#53627B"
+                ),
+                tickfont=dict(
+                    size=11,
+                    color="#687790"
+                )
             ),
             yaxis=dict(
                 title="Transaction Revenue (£)",
                 tickprefix="£",
                 showgrid=True,
-                gridcolor="#E9EDF3",
-                zeroline=False
+                gridcolor="#EDF1F7",
+                zeroline=False,
+                title_font=dict(
+                    size=12,
+                    color="#53627B"
+                ),
+                tickfont=dict(
+                    size=11,
+                    color="#687790"
+                )
             ),
-            legend_title="Classification"
+            legend_title=dict(
+                text="Classification"
+            ),
+            legend=dict(
+                bgcolor="rgba(255,255,255,0.75)",
+                bordercolor="#E3E9F4",
+                borderwidth=1,
+                font=dict(
+                    size=11,
+                    color="#53627B"
+                )
+            )
         )
 
         if scale_option == "Logarithmic":
             scatter_chart.update_xaxes(type="log")
             scatter_chart.update_yaxes(type="log")
 
-        st.plotly_chart(
-            scatter_chart,
-            width="stretch",
-            config={"displayModeBar": False}
-        )
+        with st.container(key="anomaly-scatter-chart"):
+
+            st.plotly_chart(
+                scatter_chart,
+                width="stretch",
+                config={"displayModeBar": False}
+            )
 
         # ----------------------------------------------------
         # TRANSACTION CLASSIFICATION
@@ -1841,18 +3236,29 @@ if not anomaly_data.empty:
             severity_counts,
             names="Severity",
             values="Transactions",
-            hole=0.58,
+            hole=0.62,
             color="Severity",
             color_discrete_map={
-                "Normal": "#315FA8",
-                "Single Pattern": "#E5A443",
-                "Multiple Patterns": "#D65B65"
+                "Normal": "#4169E1",
+                "Single Pattern": "#E99A3B",
+                "Multiple Patterns": "#E36B78"
             }
         )
 
         fig_severity.update_traces(
             textposition="inside",
             textinfo="percent",
+            textfont=dict(
+                size=12,
+                color="#FFFFFF",
+                family="Inter, Segoe UI, sans-serif"
+            ),
+            marker=dict(
+                line=dict(
+                    color="#FFFFFF",
+                    width=3
+                )
+            ),
             hovertemplate=(
                 "<b>%{label}</b><br>"
                 "Transactions: %{value:,}<br>"
@@ -1863,23 +3269,57 @@ if not anomaly_data.empty:
 
         fig_severity.update_layout(
             template="plotly_white",
-            title="Distribution of Transaction Patterns",
-            height=390,
-            margin=dict(l=20, r=20, t=55, b=30),
+            title=dict(
+                text="Distribution of Transaction Patterns",
+                font=dict(
+                    size=17,
+                    color="#192844"
+                ),
+                x=0.03,
+                xanchor="left"
+            ),
+            height=400,
+            paper_bgcolor="#FFFFFF",
+            plot_bgcolor="#FFFFFF",
+            margin=dict(
+                l=20,
+                r=20,
+                t=65,
+                b=45
+            ),
+            font=dict(
+                family="Inter, Segoe UI, sans-serif",
+                size=11,
+                color="#53627B"
+            ),
+            hoverlabel=dict(
+                bgcolor="#14213D",
+                bordercolor="#7656D6",
+                font=dict(
+                    color="#FFFFFF",
+                    size=12
+                )
+            ),
             legend=dict(
                 orientation="h",
                 yanchor="top",
                 y=-0.08,
                 xanchor="center",
-                x=0.5
+                x=0.5,
+                font=dict(
+                    size=11,
+                    color="#53627B"
+                )
             )
         )
 
-        st.plotly_chart(
-            fig_severity,
-            width="stretch",
-            config={"displayModeBar": False}
-        )
+        with st.container(key="anomaly-severity-chart"):
+
+            st.plotly_chart(
+                fig_severity,
+                width="stretch",
+                config={"displayModeBar": False}
+            )
 
         # ----------------------------------------------------
         # DETECTION THRESHOLDS
@@ -1908,18 +3348,20 @@ if not anomaly_data.empty:
             }
         ])
 
-        st.dataframe(
-            threshold_data,
-            width="stretch",
-            hide_index=True,
-            column_config={
-                "Metric": st.column_config.TextColumn("Metric"),
-                "Upper Threshold": st.column_config.NumberColumn(
-                    "Upper Threshold",
-                    format="%,.2f"
-                )
-            }
-        )
+        with st.container(key="anomaly-threshold-table"):
+
+            st.dataframe(
+                threshold_data,
+                width="stretch",
+                hide_index=True,
+                column_config={
+                    "Metric": st.column_config.TextColumn("Metric"),
+                    "Upper Threshold": st.column_config.NumberColumn(
+                        "Upper Threshold",
+                        format="%,.2f"
+                    )
+                }
+            )
 
         # ----------------------------------------------------
         # FLAGGED TRANSACTION INVESTIGATION
@@ -1929,14 +3371,16 @@ if not anomaly_data.empty:
 
         if not flagged_data.empty:
 
-            severity_filter = st.selectbox(
-                "Filter by anomaly severity",
-                options=[
-                    "All",
-                    "Single Pattern",
-                    "Multiple Patterns"
-                ]
-            )
+            with st.container(key="anomaly-severity-filter"):
+
+                severity_filter = st.selectbox(
+                    "Filter by anomaly severity",
+                    options=[
+                        "All",
+                        "Single Pattern",
+                        "Multiple Patterns"
+                    ]
+                )
 
             if severity_filter != "All":
 
@@ -1957,36 +3401,38 @@ if not anomaly_data.empty:
                 f"Showing {len(display_data):,} flagged transactions."
             )
 
-            st.dataframe(
-                display_data[
-                    [
-                        "Invoice",
-                        "invoice_date",
-                        "Country",
-                        "total_quantity",
-                        "total_revenue",
-                        "product_lines",
-                        "anomaly_severity",
-                        "anomaly_reason"
-                    ]
-                ],
-                width="stretch",
-                hide_index=True,
-                column_config={
-                    "total_revenue": st.column_config.NumberColumn(
-                        "Transaction Revenue (£)",
-                        format="£%.2f"
-                    ),
-                    "total_quantity": st.column_config.NumberColumn(
-                        "Quantity",
-                        format="%d"
-                    ),
-                    "product_lines": st.column_config.NumberColumn(
-                        "Product Lines",
-                        format="%d"
-                    )
-                }
-            )
+            with st.container(key="anomaly-flagged-table"):
+
+                st.dataframe(
+                    display_data[
+                        [
+                            "Invoice",
+                            "invoice_date",
+                            "Country",
+                            "total_quantity",
+                            "total_revenue",
+                            "product_lines",
+                            "anomaly_severity",
+                            "anomaly_reason"
+                        ]
+                    ],
+                    width="stretch",
+                    hide_index=True,
+                    column_config={
+                        "total_revenue": st.column_config.NumberColumn(
+                            "Transaction Revenue (£)",
+                            format="£%.2f"
+                        ),
+                        "total_quantity": st.column_config.NumberColumn(
+                            "Quantity",
+                            format="%d"
+                        ),
+                        "product_lines": st.column_config.NumberColumn(
+                            "Product Lines",
+                            format="%d"
+                        )
+                    }
+                )
 
         else:
 
@@ -2000,23 +3446,92 @@ else:
         "No transaction data available for the selected filters."
     )
 
-st.caption(
-    "Methodology: Transactions are flagged when revenue, quantity, "
-    "or product-line count exceeds its IQR upper bound. "
-    "Statistical outliers are not necessarily errors or fraudulent transactions. "
-    "IQR analysis requires at least five transactions."
-)
+
+with st.container(key="anomaly-methodology"):
+
+    st.caption(
+        "Methodology: Transactions are flagged when revenue, quantity, "
+        "or product-line count exceeds its IQR upper bound. "
+        "Statistical outliers are not necessarily errors or fraudulent transactions. "
+        "IQR analysis requires at least five transactions."
+    )
 
 
 # ============================================================
 # 14. FOOTER
 # ============================================================
 
-st.divider()
+st.markdown("""
+<style>
+.dashboard-footer {
+    position: relative;
+    overflow: hidden;
+    margin-top: 35px;
+    padding: 23px 26px;
+    border: 1px solid #E0E7F3;
+    border-radius: 15px;
+    background: linear-gradient(
+        110deg,
+        #FFFFFF 0%,
+        #F2F5FF 65%,
+        #F5F0FF 100%
+    );
+    box-shadow: 0 5px 18px rgba(29, 48, 85, 0.045);
+}
 
-st.caption(
-    "Dataset: UCI Online Retail II | "
-    "Revenue represents filtered positive-sales transactions, "
-    "not net revenue or profit."
-)
- 
+.dashboard-footer::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 4px;
+    background: linear-gradient(
+        90deg,
+        #4169E1,
+        #7656D6,
+        #0D9B83
+    );
+}
+
+.footer-label {
+    color: #4169E1;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 1.5px;
+    margin-bottom: 10px;
+}
+
+.footer-content {
+    color: #53627B;
+    font-size: 12px;
+    line-height: 1.8;
+}
+
+.footer-source {
+    color: #192844;
+    font-weight: 700;
+}
+
+.footer-disclaimer {
+    color: #687790;
+    margin-top: 5px;
+}
+
+@media (max-width: 600px) {
+    .dashboard-footer {
+        padding: 19px;
+    }
+}
+</style>
+<div class="dashboard-footer">
+<div class="footer-label">DATA SOURCE &amp; METHODOLOGY</div>
+<div class="footer-content">
+<div class="footer-source">Dataset: UCI Online Retail II</div>
+<div class="footer-disclaimer">
+Revenue represents filtered positive-sales transactions,
+not net revenue or profit.
+</div>
+</div>
+</div>
+""", unsafe_allow_html=True)
